@@ -1,0 +1,4623 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CONTOUR·3D · 等高线地形·三维教学演示</title>
+<style>
+  :root {
+    --bg-base: #0b0d10;
+    --bg-panel: #12151a;
+    --bg-elevated: #181c23;
+    --bg-hover: #1e242d;
+    --border-subtle: rgba(232, 220, 200, 0.11);
+    --border-strong: rgba(216, 179, 106, 0.45);
+    --text-primary: #e8dcc8;
+    --text-secondary: #8a8d94;
+    --text-muted: #5f646d;
+    --accent: #d8b36a;
+    --accent-dim: rgba(216, 179, 106, 0.16);
+    --accent-glow: rgba(216, 179, 106, 0.35);
+    --water: #3a96d1;
+    --good: #5dbb7b;
+    --danger: #e06154;
+    --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif;
+    --font-sans: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", "Menlo", "Consolas", monospace;
+    --header-h: 50px;
+    --left-w: 224px;
+    --right-w: 344px;
+    --minimap-size: 280px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  body.classroom-mode {
+    font-size: 15px;
+    --left-w: 244px;
+    --right-w: 380px;
+  }
+  body.classroom-mode #lesson-body { font-size: 14.5px; line-height: 1.68; }
+  body.classroom-mode .chapter-overlay-title { font-size: 26px; }
+  body.classroom-mode .landform-pin { font-size: 13px; padding: 3px 8px; }
+
+  /* Scrollbars */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(232, 220, 200, 0.16); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(216, 179, 106, 0.4); }
+
+  /* App Shell */
+  #app {
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 100vh;
+    background: var(--bg-base);
+  }
+
+  /* Top Header Bar */
+  #topbar {
+    height: var(--header-h);
+    min-height: var(--header-h);
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    gap: 14px;
+    z-index: 30;
+  }
+
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    white-space: nowrap;
+  }
+  .brand-en {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+  }
+  .brand-sep {
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+  .brand-cn {
+    font-family: var(--font-serif);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--text-primary);
+  }
+
+  /* 10-segment progress bar */
+  #progress-bar {
+    flex: 1;
+    max-width: 440px;
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 4px;
+    align-items: center;
+    padding: 4px 8px;
+  }
+  .prog-seg {
+    height: 6px;
+    border-radius: 2px;
+    background: rgba(232, 220, 200, 0.12);
+    border: 1px solid transparent;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.22s ease;
+  }
+  .prog-seg:hover {
+    background: rgba(216, 179, 106, 0.45);
+    transform: scaleY(1.35);
+  }
+  .prog-seg.visited {
+    background: rgba(216, 179, 106, 0.42);
+  }
+  .prog-seg.active {
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent-glow);
+    height: 8px;
+  }
+
+  /* Header right controls */
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .top-select, .top-btn {
+    height: 30px;
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    border: 1px solid var(--border-subtle);
+    border-radius: 4px;
+    padding: 0 10px;
+    font-size: 12px;
+    font-family: var(--font-sans);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: all 0.16s ease;
+  }
+  .top-select { padding-right: 6px; outline: none; }
+  .top-btn:hover, .top-select:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-hover);
+  }
+  .top-btn.active {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    color: var(--accent);
+  }
+  .top-btn.icon-btn {
+    width: 30px;
+    padding: 0;
+    font-family: var(--font-mono);
+    font-size: 14px;
+  }
+  .top-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  /* Main 3-column Workspace */
+  #workspace {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* Left Sidebar */
+  #sidebar-left {
+    width: var(--left-w);
+    min-width: var(--left-w);
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    z-index: 20;
+  }
+
+  .panel-header {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border-subtle);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  #chapter-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .chapter-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 8px 9px;
+    border-radius: 5px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    text-align: left;
+    background: transparent;
+    color: inherit;
+    width: 100%;
+  }
+  .chapter-item:hover {
+    background: var(--bg-hover);
+    border-color: rgba(232, 220, 200, 0.08);
+  }
+  .chapter-item.active {
+    background: var(--accent-dim);
+    border-color: var(--border-strong);
+  }
+  .ch-num {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    padding-top: 2px;
+    min-width: 18px;
+  }
+  .chapter-item.active .ch-num {
+    color: var(--accent);
+  }
+  .ch-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .ch-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chapter-item.active .ch-title {
+    color: var(--accent);
+  }
+  .ch-sub {
+    font-size: 10.5px;
+    color: var(--text-secondary);
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #shortcuts-legend {
+    padding: 10px 12px;
+    border-top: 1px solid var(--border-subtle);
+    background: rgba(0, 0, 0, 0.22);
+    font-size: 10.5px;
+    color: var(--text-secondary);
+  }
+  .shortcuts-title {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+  .shortcut-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 8px;
+  }
+  .sc-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  kbd {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    color: var(--accent);
+  }
+
+  /* Center Viewport */
+  #viewport {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #151921 0%, #0b0d10 78%);
+    min-width: 0;
+  }
+
+  #gl-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+  }
+  #gl-canvas:active {
+    cursor: grabbing;
+  }
+
+  /* Floating 3D Landform Labels Layer */
+  #labels-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 8;
+  }
+  .landform-pin {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    pointer-events: auto;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: opacity 0.2s ease;
+  }
+  .pin-pill {
+    background: rgba(18, 21, 26, 0.88);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(216, 179, 106, 0.48);
+    border-radius: 4px;
+    padding: 2px 7px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+  .landform-pin:hover .pin-pill {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+    background: rgba(26, 30, 38, 0.96);
+  }
+  .pin-name {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .pin-elev {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--accent);
+  }
+  .pin-stem {
+    width: 1px;
+    height: 16px;
+    background: linear-gradient(to bottom, rgba(216, 179, 106, 0.75), rgba(216, 179, 106, 0.15));
+  }
+  .pin-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+  }
+
+  /* Top-left floating chapter overlay */
+  #chapter-overlay {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+    pointer-events: none;
+    z-index: 12;
+    max-width: 390px;
+  }
+  .chapter-overlay-kicker {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.16em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 2px;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+  }
+  .chapter-overlay-title {
+    font-family: var(--font-serif);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.25;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.85);
+  }
+  .chapter-overlay-sub {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.85);
+  }
+  #hud-readout {
+    margin-top: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(18, 21, 26, 0.78);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--border-subtle);
+    border-radius: 4px;
+    padding: 4px 9px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-secondary);
+  }
+  #hud-readout span b {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* Top-right Interactive Compass */
+  #compass-wrap {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    z-index: 14;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  #compass-btn {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    background: rgba(18, 21, 26, 0.85);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border-subtle);
+    cursor: pointer;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+    transition: border-color 0.2s ease, transform 0.15s ease;
+  }
+  #compass-btn:hover {
+    border-color: var(--accent);
+    transform: scale(1.04);
+  }
+  #compass-dial {
+    width: 52px;
+    height: 52px;
+    transition: transform 0.05s linear;
+  }
+  .compass-caption {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    background: rgba(11, 13, 16, 0.7);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  /* Bottom-left 2D Contour Minimap */
+  #minimap-box {
+    position: absolute;
+    left: 16px;
+    bottom: 16px;
+    z-index: 16;
+    background: rgba(18, 21, 26, 0.92);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: width 0.24s ease;
+  }
+  #minimap-box.enlarged {
+    --minimap-size: 400px;
+  }
+  .minimap-head {
+    height: 28px;
+    padding: 0 8px;
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-secondary);
+    background: rgba(255, 255, 255, 0.02);
+  }
+  .minimap-head-title {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--text-primary);
+  }
+  .minimap-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .mini-btn {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    border-radius: 3px;
+    font-size: 10.5px;
+    padding: 1px 7px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .mini-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .minimap-canvas-wrap {
+    position: relative;
+    width: var(--minimap-size);
+    height: var(--minimap-size);
+    transition: width 0.24s ease, height 0.24s ease;
+  }
+  #minimap-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+  }
+  .minimap-foot {
+    padding: 4px 8px;
+    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--text-secondary);
+    background: rgba(0, 0, 0, 0.28);
+  }
+  .scale-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+  }
+  .scale-bar {
+    width: 44px;
+    height: 5px;
+    border: 1px solid var(--text-primary);
+    border-top: none;
+    position: relative;
+  }
+  .scale-bar::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    height: 4px;
+    width: 1px;
+    background: var(--text-primary);
+  }
+
+  /* Bottom-right WeduLab badge */
+  #wedulab-badge {
+    position: absolute;
+    right: 16px;
+    bottom: 14px;
+    z-index: 13;
+    pointer-events: none;
+    background: rgba(18, 21, 26, 0.78);
+    border: 1px solid var(--border-subtle);
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #wedulab-badge::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+  }
+
+  /* Profile Drawer Panel */
+  #profile-drawer {
+    position: absolute;
+    left: 312px;
+    right: 16px;
+    bottom: 46px;
+    height: 214px;
+    z-index: 15;
+    background: rgba(18, 21, 26, 0.94);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    transition: left 0.24s ease;
+  }
+  #profile-drawer.open {
+    display: flex;
+  }
+  #profile-drawer.minimap-wide {
+    left: 432px;
+  }
+  .profile-head {
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(216, 179, 106, 0.05);
+  }
+  .profile-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .profile-title {
+    font-family: var(--font-serif);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .profile-stats {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow-x: auto;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .profile-stats b { color: var(--text-primary); }
+  .los-badge {
+    font-size: 10.5px;
+    padding: 1px 7px;
+    border-radius: 3px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .los-badge.clear {
+    background: rgba(93, 187, 123, 0.16);
+    border: 1px solid rgba(93, 187, 123, 0.5);
+    color: var(--good);
+  }
+  .los-badge.blocked {
+    background: rgba(224, 97, 84, 0.16);
+    border: 1px solid rgba(224, 97, 84, 0.5);
+    color: var(--danger);
+  }
+  .profile-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .profile-canvas-wrap {
+    flex: 1;
+    position: relative;
+    min-height: 0;
+    padding: 4px 8px 6px;
+  }
+  #profile-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Right Sidebar */
+  #sidebar-right {
+    width: var(--right-w);
+    min-width: var(--right-w);
+    background: var(--bg-panel);
+    border-left: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    z-index: 20;
+    min-height: 0;
+  }
+
+  #lesson {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    min-height: 0;
+  }
+  .lesson-kicker {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .lesson-title {
+    font-family: var(--font-serif);
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.3;
+    margin-bottom: 10px;
+  }
+  #lesson-body p {
+    color: rgba(232, 220, 200, 0.88);
+    margin-bottom: 10px;
+    font-size: 12.8px;
+    line-height: 1.65;
+  }
+
+  .mnemonic-box {
+    background: linear-gradient(135deg, rgba(216, 179, 106, 0.14), rgba(216, 179, 106, 0.04));
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin: 10px 0 12px;
+    text-align: center;
+  }
+  .mnemonic-text {
+    font-family: var(--font-serif);
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+  }
+  .mnemonic-sub {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-top: 3px;
+  }
+
+  .formula-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-left: 3px solid var(--accent);
+    border-radius: 5px;
+    padding: 10px 12px;
+    margin: 10px 0 12px;
+  }
+  .formula-expr {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .formula-note {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    margin: 10px 0 12px;
+  }
+  .kpi-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: 5px;
+    padding: 8px 10px;
+  }
+  .kpi-label {
+    font-size: 10.5px;
+    color: var(--text-secondary);
+  }
+  .kpi-val {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-top: 2px;
+  }
+  .kpi-sub {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 1px;
+  }
+
+  .prop-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin: 10px 0 12px;
+  }
+  .prop-list li {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: 5px;
+    padding: 7px 10px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .prop-list li b {
+    color: var(--accent);
+  }
+
+  .lesson-slider-box {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: 5px;
+    padding: 10px 12px;
+    margin: 10px 0;
+  }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 12px;
+  }
+  .slider-val {
+    font-family: var(--font-mono);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .lesson-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 10px 0 12px;
+  }
+  .action-btn {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    border-radius: 4px;
+    padding: 6px 10px;
+    font-size: 11.5px;
+    font-family: var(--font-sans);
+    cursor: pointer;
+    transition: all 0.16s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .action-btn:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-hover);
+  }
+  .action-btn.primary {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .action-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0b0d10;
+    font-weight: 600;
+  }
+
+  .svg-diagram-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 10px 0;
+  }
+  .svg-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: 5px;
+    padding: 8px;
+    text-align: center;
+  }
+  .svg-card-cap {
+    font-size: 11px;
+    color: var(--text-primary);
+    margin-top: 4px;
+    font-weight: 600;
+  }
+
+  /* Quiz styling */
+  .quiz-progress {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+  .quiz-question {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    padding: 11px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+    margin-bottom: 10px;
+    line-height: 1.55;
+  }
+  .quiz-options {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .quiz-opt {
+    text-align: left;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    border-radius: 5px;
+    padding: 8px 10px;
+    font-size: 12px;
+    font-family: var(--font-sans);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .quiz-opt:hover:not(:disabled) {
+    border-color: var(--border-strong);
+    background: var(--bg-hover);
+  }
+  .quiz-opt.correct {
+    background: rgba(93, 187, 123, 0.18);
+    border-color: var(--good);
+    color: #cff5dc;
+  }
+  .quiz-opt.wrong {
+    background: rgba(224, 97, 84, 0.18);
+    border-color: var(--danger);
+    color: #ffd3ce;
+  }
+  .quiz-opt-key {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .quiz-feedback {
+    border-radius: 5px;
+    padding: 9px 11px;
+    font-size: 11.8px;
+    line-height: 1.55;
+    margin-bottom: 10px;
+  }
+  .quiz-feedback.ok {
+    background: rgba(93, 187, 123, 0.12);
+    border: 1px solid rgba(93, 187, 123, 0.45);
+    color: #d6f7e0;
+  }
+  .quiz-feedback.no {
+    background: rgba(224, 97, 84, 0.12);
+    border: 1px solid rgba(224, 97, 84, 0.45);
+    color: #fcd7d3;
+  }
+  .quiz-summary {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    padding: 16px;
+    text-align: center;
+  }
+  .quiz-score-big {
+    font-family: var(--font-mono);
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--accent);
+    margin: 6px 0;
+  }
+
+  /* Collapsible VIEW panel */
+  #view {
+    border-top: 1px solid var(--border-subtle);
+    background: rgba(0, 0, 0, 0.24);
+  }
+  #view-toggle-bar {
+    width: 100%;
+    padding: 10px 14px;
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+  }
+  #view-toggle-bar:hover {
+    color: var(--accent);
+  }
+  #view-body {
+    padding: 0 14px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  #view.collapsed #view-body {
+    display: none;
+  }
+  .ctrl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .ctrl-label-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .seg-group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    background: var(--bg-base);
+    padding: 3px;
+    border-radius: 5px;
+    border: 1px solid var(--border-subtle);
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 4px 6px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-family: var(--font-sans);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .seg-btn:hover { color: var(--text-primary); }
+  .seg-btn.active {
+    background: var(--accent);
+    color: #0b0d10;
+    font-weight: 600;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(232, 220, 200, 0.18);
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid #0b0d10;
+    cursor: pointer;
+    box-shadow: 0 0 6px var(--accent-glow);
+  }
+
+  .toggle-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .tog-btn {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    border-radius: 4px;
+    padding: 5px 4px;
+    font-size: 10.5px;
+    font-family: var(--font-sans);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .tog-btn:hover {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
+  .tog-btn.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* Responsive adjustments */
+  @media (max-width: 1220px) {
+    :root {
+      --left-w: 196px;
+      --right-w: 306px;
+      --minimap-size: 230px;
+    }
+    #profile-drawer { left: 262px; }
+    #profile-drawer.minimap-wide { left: 382px; }
+  }
+  @media (max-width: 960px) {
+    #sidebar-left { display: none; }
+    #profile-drawer { left: 16px; bottom: 266px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Top Header Bar -->
+  <header id="topbar">
+    <div class="brand">
+      <span class="brand-en">CONTOUR·3D</span>
+      <span class="brand-sep">/</span>
+      <span class="brand-cn" id="brand-title-cn">等高线地形·三维教学演示</span>
+    </div>
+
+    <div id="progress-bar" title="点击切换章节"></div>
+
+    <div class="top-actions">
+      <select id="lang-select" class="top-select" aria-label="Language">
+        <option value="zh">简体中文</option>
+        <option value="en">English</option>
+      </select>
+      <button id="btn-prev" class="top-btn icon-btn" title="上一章 (←)">&lt;</button>
+      <button id="btn-next" class="top-btn icon-btn" title="下一章 (→)">&gt;</button>
+      <button id="btn-reset-view" class="top-btn" data-i18n="resetView" title="重置视角 (R)">视角</button>
+      <button id="btn-classroom" class="top-btn" data-i18n="classroom" title="大屏模式 (B)">大屏</button>
+      <button id="btn-fullscreen" class="top-btn" data-i18n="fullscreen" title="全屏模式 (F)">全屏</button>
+    </div>
+  </header>
+
+  <!-- Main 3-Column Workspace -->
+  <main id="workspace">
+    <!-- Left Sidebar -->
+    <aside id="sidebar-left">
+      <div class="panel-header">
+        <span data-i18n="chaptersHeader">CHAPTERS · 章节</span>
+        <span id="ch-counter" style="color: var(--accent);">00/09</span>
+      </div>
+      <div id="chapter-list"></div>
+      <div id="shortcuts-legend">
+        <div class="shortcuts-title" data-i18n="shortcutsTitle">快捷键 · SHORTCUTS</div>
+        <div class="shortcut-grid">
+          <div class="sc-row"><kbd>←</kbd><kbd>→</kbd> <span data-i18n="scChapter">切换章节</span></div>
+          <div class="sc-row"><kbd>R</kbd> <span data-i18n="scReset">重置视角</span></div>
+          <div class="sc-row"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> <span data-i18n="scSurface">地表模式</span></div>
+          <div class="sc-row"><kbd>C</kbd> <span data-i18n="scContour">等高线</span></div>
+          <div class="sc-row"><kbd>L</kbd> <span data-i18n="scLabels">地貌标注</span></div>
+          <div class="sc-row"><kbd>Space</kbd> <span data-i18n="scRotate">自动旋转</span></div>
+          <div class="sc-row"><kbd>T</kbd> <span data-i18n="scTerrace">阶梯模型</span></div>
+          <div class="sc-row"><kbd>F</kbd> <span data-i18n="scFull">全屏显示</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center 3D Viewport -->
+    <section id="viewport">
+      <canvas id="gl-canvas"></canvas>
+      <div id="labels-layer"></div>
+
+      <!-- Floating Top-left Chapter Title Overlay -->
+      <div id="chapter-overlay">
+        <div class="chapter-overlay-kicker" id="overlay-kicker">CHAPTER 00 · SCALE 1:50,000</div>
+        <div class="chapter-overlay-title" id="overlay-title">认识等高线地形图</div>
+        <div class="chapter-overlay-sub" id="overlay-sub">Overview · 8 km × 8 km 合成山地模型</div>
+        <div id="hud-readout">
+          <span id="hud-coord">坐标 <b>--</b></span>
+          <span id="hud-elev">海拔 <b>--</b></span>
+          <span id="hud-slope">坡度 <b>--</b></span>
+        </div>
+      </div>
+
+      <!-- Top-right Interactive Compass -->
+      <div id="compass-wrap">
+        <button id="compass-btn" title="点击指北针重置正北方向">
+          <svg id="compass-dial" viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(232,220,200,0.22)" stroke-width="1"/>
+            <circle cx="32" cy="32" r="22" fill="none" stroke="rgba(216,179,106,0.25)" stroke-width="0.75" stroke-dasharray="2 3"/>
+            <path d="M32 6 L37 32 L32 28 L27 32 Z" fill="#d8b36a"/>
+            <path d="M32 58 L37 32 L32 36 L27 32 Z" fill="rgba(232,220,200,0.35)"/>
+            <text x="32" y="13.5" text-anchor="middle" font-size="8" font-family="monospace" font-weight="700" fill="#0b0d10">N</text>
+            <text x="32" y="55" text-anchor="middle" font-size="6.5" font-family="monospace" fill="rgba(232,220,200,0.6)">S</text>
+            <text x="53" y="34.5" text-anchor="middle" font-size="6.5" font-family="monospace" fill="rgba(232,220,200,0.6)">E</text>
+            <text x="11" y="34.5" text-anchor="middle" font-size="6.5" font-family="monospace" fill="rgba(232,220,200,0.6)">W</text>
+          </svg>
+        </button>
+        <div class="compass-caption" id="compass-deg">N 000°</div>
+      </div>
+
+      <!-- Bottom-left 2D Contour Minimap -->
+      <div id="minimap-box">
+        <div class="minimap-head">
+          <span class="minimap-head-title" data-i18n="minimapTitle">2D 等高线地形图</span>
+          <div class="minimap-head-actions">
+            <span id="minimap-hint" style="font-size: 9.5px; color: var(--text-muted);" data-i18n="minimapHint">点击定位·拖拽剖面</span>
+            <button id="btn-minimap-enlarge" class="mini-btn" data-i18n="enlarge">放大</button>
+          </div>
+        </div>
+        <div class="minimap-canvas-wrap">
+          <canvas id="minimap-canvas"></canvas>
+        </div>
+        <div class="minimap-foot">
+          <div class="scale-bar-wrap">
+            <div class="scale-bar"></div>
+            <span>0 &nbsp; 1 &nbsp; 2 km</span>
+          </div>
+          <span style="font-family: var(--font-mono); color: var(--accent);">1:50 000</span>
+        </div>
+      </div>
+
+      <!-- Profile Chart Drawer -->
+      <div id="profile-drawer">
+        <div class="profile-head">
+          <div class="profile-title-group">
+            <span class="profile-title" id="profile-title">地形剖面图 A — B</span>
+            <div class="profile-stats" id="profile-stats"></div>
+            <span class="los-badge clear" id="los-badge">通视良好 ✓</span>
+          </div>
+          <div class="profile-actions">
+            <button id="btn-los-toggle" class="mini-btn active" data-i18n="intervisibility">通视线</button>
+            <button id="btn-profile-clear" class="mini-btn" title="关闭剖面">✕</button>
+          </div>
+        </div>
+        <div class="profile-canvas-wrap">
+          <canvas id="profile-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Bottom-right WeduLab badge -->
+      <div id="wedulab-badge">WeduLab</div>
+    </section>
+
+    <!-- Right Sidebar -->
+    <aside id="sidebar-right">
+      <section id="lesson">
+        <div class="lesson-kicker" id="lesson-kicker">SECTION 00</div>
+        <h2 class="lesson-title" id="lesson-title">认识等高线地形图</h2>
+        <div id="lesson-body"></div>
+      </section>
+
+      <section id="view">
+        <button id="view-toggle-bar" type="button">
+          <span data-i18n="viewSettings">VIEW · 显示设置</span>
+          <span id="view-chevron">▾</span>
+        </button>
+        <div id="view-body">
+          <div class="ctrl-row">
+            <div class="ctrl-label-line">
+              <span data-i18n="contourInterval">等高距 (Contour Interval)</span>
+              <span id="lbl-interval" style="font-family:var(--font-mono); color:var(--accent);">100 m</span>
+            </div>
+            <div class="seg-group" id="seg-interval">
+              <button class="seg-btn" data-val="50">50m</button>
+              <button class="seg-btn active" data-val="100">100m</button>
+              <button class="seg-btn" data-val="200">200m</button>
+            </div>
+          </div>
+
+          <div class="ctrl-row">
+            <div class="ctrl-label-line">
+              <span data-i18n="surfaceMode">地表渲染 (Surface)</span>
+            </div>
+            <div class="seg-group" id="seg-surface">
+              <button class="seg-btn active" data-val="realistic" data-i18n="surfReal">实景</button>
+              <button class="seg-btn" data-val="hypsometric" data-i18n="surfHypso">分层设色</button>
+              <button class="seg-btn" data-val="slope" data-i18n="surfSlope">坡度</button>
+            </div>
+          </div>
+
+          <div class="ctrl-row">
+            <div class="ctrl-label-line">
+              <span data-i18n="vertExag">垂直夸张 (Exaggeration)</span>
+              <span id="lbl-exag" style="font-family:var(--font-mono); color:var(--accent);">1.5x</span>
+            </div>
+            <input id="slider-exag" type="range" min="0.5" max="3.0" step="0.05" value="1.5" />
+          </div>
+
+          <div class="toggle-grid" id="view-toggles">
+            <button class="tog-btn active" data-key="contours" data-i18n="togContours">等高线</button>
+            <button class="tog-btn" data-key="terrace" data-i18n="togTerrace">阶梯模型</button>
+            <button class="tog-btn active" data-key="labels" data-i18n="togLabels">地貌标注</button>
+            <button class="tog-btn active" data-key="projBase" data-i18n="togBase">投影底图</button>
+            <button class="tog-btn active" data-key="water" data-i18n="togWater">河湖</button>
+            <button class="tog-btn active" data-key="trees" data-i18n="togTrees">植被</button>
+            <button class="tog-btn active" data-key="clouds" data-i18n="togClouds">云影</button>
+            <button class="tog-btn" data-key="autoRotate" data-i18n="togRotate">自动旋转</button>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<!-- Three.js r128 & OrbitControls from CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================================
+   * 1. CONSTANTS & CONFIGURATION
+   * ========================================================================== */
+  const GRID = 256;
+  const SIZE_KM = 8.0;          // 8 km × 8 km
+  const HALF_KM = 4.0;
+  const WORLD_SIZE = 80.0;      // 1 world unit = 100 m; 10 units = 1 km
+  const HALF_WORLD = WORLD_SIZE * 0.5;
+  const ELEV_TO_WORLD = 0.01;   // 100 m = 1.0 unit at 1.0x exaggeration
+  const BASE_FLOOR_Y = -5.5;    // bottom of rock block
+  const PROJ_BASE_Y = -14.5;    // floating 2D contour base plane
+  const LAKE_ELEV = 92.0;       // SW basin lake elevation (m)
+  const MAX_CLIFF_DROP = 424.0; // SE cliff elevation drop (m)
+
+  // Key landmark definitions (coordinates in km: -X West, +X East, -Z North, +Z South)
+  const LANDMARKS = [
+    { id: 'main_peak',  x: -2.25, z: -1.65, targetElev: 1432, zh: '主峰',       en: 'Main Peak',    kind: 'peak' },
+    { id: 'mid_peak',   x:  0.15, z: -1.80, targetElev: 1057, zh: '中峰',       en: 'Central Peak', kind: 'peak' },
+    { id: 'east_peak',  x:  2.25, z: -1.55, targetElev: 1268, zh: '东峰',       en: 'East Peak',    kind: 'peak' },
+    { id: 'saddle_w',   x: -1.05, z: -1.72, targetElev: 747,  zh: '鞍部(西)',   en: 'West Saddle',  kind: 'saddle' },
+    { id: 'saddle_e',   x:  1.20, z: -1.68, targetElev: 798,  zh: '鞍部(东)',   en: 'East Saddle',  kind: 'saddle' },
+    { id: 'cliff',      x:  2.52, z: -0.56, targetElev: null, zh: '陡崖',       en: 'Fault Cliff',  kind: 'cliff', noteZh: '落差~424m', noteEn: 'Drop ~424m' },
+    { id: 'ridge',      x:  0.12, z: -0.45, targetElev: null, zh: '山脊',       en: 'Ridge',        kind: 'ridge' },
+    { id: 'valley',     x: -0.92, z:  0.15, targetElev: null, zh: '山谷',       en: 'Valley',       kind: 'valley' },
+    { id: 'basin',      x: -1.75, z:  2.05, targetElev: 35,   zh: '盆地·湖泊',  en: 'Basin · Lake', kind: 'basin', noteZh: '最低35m', noteEn: 'Min 35m' },
+    { id: 'hill',       x:  1.80, z:  2.05, targetElev: 448,  zh: '孤丘',       en: 'Isolated Hill',kind: 'hill' }
+  ];
+
+  // River spline waypoints in km
+  const RIVER_PATHS = {
+    west: [
+      [-1.05, -1.32], [-1.04, -0.85], [-0.98, -0.35], [-0.88, 0.15], [-0.68, 0.62], [-0.45, 0.98]
+    ],
+    east: [
+      [1.20, -1.28], [1.14, -0.80], [0.95, -0.25], [0.62, 0.28], [0.14, 0.66], [-0.45, 0.98]
+    ],
+    merged: [
+      [-0.45, 0.98], [-0.72, 1.24], [-1.02, 1.48], [-1.32, 1.72]
+    ]
+  };
+
+  // Preset topographic profiles in km [Ax, Az, Bx, Bz]
+  const PRESET_PROFILES = {
+    across_range: {
+      zh: '穿越山脉 (南→北)', en: 'Across Mountain Range (S→N)',
+      a: [-2.25, 3.30], b: [-2.25, -3.50]
+    },
+    two_valleys: {
+      zh: '横切两条河谷 (西→东)', en: 'Cross Two Valleys (W→E)',
+      a: [-2.20, -0.10], b: [2.20, -0.10]
+    },
+    along_ridge: {
+      zh: '纵贯山脊 (北→南)', en: 'Along Central Ridge (N→S)',
+      a: [0.15, -2.50], b: [0.05, 2.20]
+    },
+    across_basin: {
+      zh: '穿过盆地与孤丘 (西→东)', en: 'Across Basin & Hill (W→E)',
+      a: [-3.65, 2.05], b: [3.20, 2.05]
+    },
+    across_cliff: {
+      zh: '穿过断层崖 (西北→东南)', en: 'Across Fault Cliff (NW→SE)',
+      a: [2.25, -1.22], b: [2.85, 0.12]
+    },
+    saddle_west: {
+      zh: '主峰—鞍部—中峰剖面', en: 'Main Peak — Saddle — Mid Peak',
+      a: [-2.90, -1.65], b: [0.85, -1.80]
+    }
+  };
+
+  /* ============================================================================
+   * 2. APPLICATION STATE & I18N
+   * ========================================================================== */
+  const state = {
+    lang: 'zh',
+    chapter: 0,
+    visited: new Set([0]),
+    interval: 100,        // 50, 100, 200
+    surfaceMode: 'realistic', // realistic | hypsometric | slope
+    exag: 1.5,
+    toggles: {
+      contours: true,
+      terrace: false,
+      labels: true,
+      projBase: true,
+      water: true,
+      trees: true,
+      clouds: true,
+      autoRotate: false
+    },
+    // Chapter 01 slice plane state
+    cutElev: 450,
+    showCutPlane: false,
+    cutAbove: false,
+    projectRays: false,
+    sweeping: false,
+    sweepDir: 1,
+    // Chapter 02 sea level
+    showSeaLevel: false,
+    // Chapter 05 gold ridge line
+    showRidgeLine: false,
+    // Profile state
+    profile: null, // { a:[x,z], b:[x,z], title, showLOS:true, samples:[], crossings:[], los:{} }
+    showLOS: true,
+    minimapEnlarged: false,
+    // Hover state
+    hoverKm: null,
+    profileHoverT: null,
+    // Quiz state
+    quizIndex: 0,
+    quizAnswers: Array(8).fill(null),
+    quizFinished: false
+  };
+
+  const I18N = {
+    zh: {
+      brandCn: '等高线地形·三维教学演示',
+      resetView: '视角',
+      classroom: '大屏',
+      fullscreen: '全屏',
+      chaptersHeader: 'CHAPTERS · 章节',
+      shortcutsTitle: '快捷键 · SHORTCUTS',
+      scChapter: '切换章节',
+      scReset: '重置视角',
+      scSurface: '地表模式',
+      scContour: '等高线',
+      scLabels: '地貌标注',
+      scRotate: '自动旋转',
+      scTerrace: '阶梯模型',
+      scFull: '全屏显示',
+      minimapTitle: '2D 等高线地形图',
+      minimapHint: '点击定位·拖拽剖面',
+      enlarge: '放大',
+      shrink: '缩小',
+      intervisibility: '通视线',
+      viewSettings: 'VIEW · 显示设置',
+      contourInterval: '等高距 (Contour Interval)',
+      surfaceMode: '地表渲染 (Surface)',
+      surfReal: '实景',
+      surfHypso: '分层设色',
+      surfSlope: '坡度',
+      vertExag: '垂直夸张 (Exaggeration)',
+      togContours: '等高线',
+      togTerrace: '阶梯模型',
+      togLabels: '地貌标注',
+      togBase: '投影底图',
+      togWater: '河湖',
+      togTrees: '植被',
+      togClouds: '云影',
+      togRotate: '自动旋转'
+    },
+    en: {
+      brandCn: '3D Topographic Contour Teaching Lab',
+      resetView: 'View',
+      classroom: 'Board',
+      fullscreen: 'Full',
+      chaptersHeader: 'CHAPTERS · LESSONS',
+      shortcutsTitle: 'SHORTCUTS',
+      scChapter: 'Chapters',
+      scReset: 'Reset View',
+      scSurface: 'Surface',
+      scContour: 'Contours',
+      scLabels: 'Labels',
+      scRotate: 'Auto Rotate',
+      scTerrace: 'Terrace',
+      scFull: 'Fullscreen',
+      minimapTitle: '2D Contour Map',
+      minimapHint: 'Click fly · Drag profile',
+      enlarge: 'Expand',
+      shrink: 'Shrink',
+      intervisibility: 'Line of Sight',
+      viewSettings: 'VIEW · DISPLAY',
+      contourInterval: 'Contour Interval',
+      surfaceMode: 'Surface Mode',
+      surfReal: 'Realistic',
+      surfHypso: 'Hypsometric',
+      surfSlope: 'Slope',
+      vertExag: 'Vertical Exaggeration',
+      togContours: 'Contours',
+      togTerrace: 'Terrace',
+      togLabels: 'Labels',
+      togBase: '2D Base',
+      togWater: 'Rivers/Lake',
+      togTrees: 'Forest',
+      togClouds: 'Clouds',
+      togRotate: 'Rotate'
+    }
+  };
+
+  /* ============================================================================
+   * 3. PROCEDURAL TERRAIN MODEL (256 × 256 HEIGHTMAP)
+   * ========================================================================== */
+  const heightGrid = new Float32Array(GRID * GRID);
+  const slopeGrid = new Float32Array(GRID * GRID);
+  let riverPolylines = {}; // dense smooth points in km
+
+  function kmToIdx(km) {
+    return ((km + HALF_KM) / SIZE_KM) * (GRID - 1);
+  }
+  function idxToKm(i) {
+    return (i / (GRID - 1)) * SIZE_KM - HALF_KM;
+  }
+  function kmToWorld(km) {
+    return (km / HALF_KM) * HALF_WORLD;
+  }
+  function worldToKm(w) {
+    return (w / HALF_WORLD) * HALF_KM;
+  }
+
+  // Deterministic 2D gradient noise for subtle geological micro-texture
+  function hash2(ix, iz) {
+    const n = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
+    return n - Math.floor(n);
+  }
+  function valueNoise(x, z) {
+    const ix = Math.floor(x);
+    const iz = Math.floor(z);
+    const fx = x - ix;
+    const fz = z - iz;
+    const ux = fx * fx * (3 - 2 * fx);
+    const uz = fz * fz * (3 - 2 * fz);
+    const a = hash2(ix, iz);
+    const b = hash2(ix + 1, iz);
+    const c = hash2(ix, iz + 1);
+    const d = hash2(ix + 1, iz + 1);
+    return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+  }
+  function fbm(x, z) {
+    let sum = 0;
+    let amp = 0.5;
+    let freq = 1.0;
+    for (let i = 0; i < 4; i++) {
+      sum += (valueNoise(x * freq, z * freq) - 0.5) * amp;
+      freq *= 2.07;
+      amp *= 0.48;
+    }
+    return sum;
+  }
+
+  // Rotated anisotropic Gaussian helper
+  function rotGauss(x, z, cx, cz, sx, sz, angleDeg, amp) {
+    const rad = angleDeg * Math.PI / 180;
+    const ca = Math.cos(rad);
+    const sa = Math.sin(rad);
+    const dx = x - cx;
+    const dz = z - cz;
+    const rx = dx * ca + dz * sa;
+    const rz = -dx * sa + dz * ca;
+    return amp * Math.exp(-0.5 * ((rx * rx) / (sx * sx) + (rz * rz) / (sz * sz)));
+  }
+
+  // Catmull-Rom polyline dense sampler
+  function densifySpline(pts, samplesPerSeg) {
+    const out = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[Math.max(0, i - 1)];
+      const p1 = pts[i];
+      const p2 = pts[i + 1];
+      const p3 = pts[Math.min(pts.length - 1, i + 2)];
+      for (let s = 0; s < samplesPerSeg; s++) {
+        const t = s / samplesPerSeg;
+        const t2 = t * t;
+        const t3 = t2 * t;
+        const x = 0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
+        const z = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+        out.push([x, z]);
+      }
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  }
+
+  // Shortest distance from point (x, z) to polyline and progress parameter t in [0,1]
+  function closestOnPolyline(x, z, poly) {
+    let minD2 = Infinity;
+    let bestT = 0;
+    const n = poly.length;
+    for (let i = 0; i < n - 1; i++) {
+      const ax = poly[i][0], az = poly[i][1];
+      const bx = poly[i + 1][0], bz = poly[i + 1][1];
+      const vx = bx - ax, vz = bz - az;
+      const wx = x - ax, wz = z - az;
+      const len2 = vx * vx + vz * vz;
+      let u = len2 > 1e-9 ? (wx * vx + wz * vz) / len2 : 0;
+      u = Math.max(0, Math.min(1, u));
+      const px = ax + u * vx;
+      const pz = az + u * vz;
+      const d2 = (x - px) * (x - px) + (z - pz) * (z - pz);
+      if (d2 < minD2) {
+        minD2 = d2;
+        bestT = (i + u) / (n - 1);
+      }
+    }
+    return { dist: Math.sqrt(minD2), t: bestT };
+  }
+
+  // Raw base procedural elevation before landmark calibration
+  function evalBaseHeight(x, z) {
+    // 1. Broad regional base slope (gentle foothills higher in N, sloping south toward lowlands)
+    let h = 235.0 - z * 18.0 + Math.sin(x * 0.55) * 12.0;
+
+    // 2. Main Northern E-W Ridge Spine linking the three peaks & two saddles (narrow N-S so saddles drop sharply N & S)
+    h += rotGauss(x, z,  0.00, -1.68, 2.85, 0.44, -2, 535.0);
+    h += rotGauss(x, z, -1.05, -1.72, 0.72, 0.36,  2,  95.0);
+    h += rotGauss(x, z,  1.20, -1.68, 0.70, 0.34, -2, 115.0);
+    // Subtle saddle flank dips N & S so both saddles are textbook saddles (lower than W/E, higher than N/S)
+    h -= rotGauss(x, z,  1.20, -2.28, 0.48, 0.32,  0, 145.0);
+    h -= rotGauss(x, z, -1.05, -2.30, 0.48, 0.32,  0, 120.0);
+
+    // 3. Three Northern Peaks
+    // 主峰 (-2.25, -1.65) -> 1432m
+    h += rotGauss(x, z, -2.25, -1.65, 0.66, 0.58, 18, 690.0);
+    h += rotGauss(x, z, -2.25, -1.65, 0.32, 0.30, 10, 140.0);
+    // NW & SW spurs from 主峰
+    h += rotGauss(x, z, -2.85, -0.75, 0.50, 0.92, -26, 260.0);
+    h += rotGauss(x, z, -2.65, -2.55, 0.52, 0.60, 20, 175.0);
+
+    // 中峰 (+0.15, -1.80) -> 1057m
+    h += rotGauss(x, z, 0.15, -1.80, 0.55, 0.50, -5, 390.0);
+    // Prominent Central South Spur Ridge (山脊, 凸低为脊) between the two valleys!
+    h += rotGauss(x, z, 0.13, -0.55, 0.36, 1.15, 3, 310.0);
+    h += rotGauss(x, z, 0.10,  0.30, 0.32, 0.65, 6, 155.0);
+
+    // 东峰 (+2.25, -1.55) -> 1268m
+    h += rotGauss(x, z, 2.25, -1.55, 0.62, 0.54, -14, 590.0);
+    h += rotGauss(x, z, 2.25, -1.55, 0.28, 0.28, 0, 105.0);
+    // Smooth shoulder linking 东峰 down to cliff crest (eliminates dip behind cliff rim)
+    h += rotGauss(x, z, 2.36, -0.95, 0.50, 0.40, -20, 215.0);
+
+    // 4. Southeast Fault Scarp Cliff (陡崖) SE of 东峰 (~424m vertical drop: ~885m crest -> ~461m toe)
+    const cx = 2.52, cz = -0.56;
+    const nx = 0.44, nz = 0.898;
+    const tx = nz, tz = -nx;
+    const dx = x - cx, dz = z - cz;
+    const s = dx * nx + dz * nz; // +SE (downthrown), -NW (upthrown)
+    const t = dx * tx + dz * tz; // along cliff strike
+    const wStrike = Math.exp(-Math.pow(t / 0.58, 4));
+    const wCross = Math.exp(-Math.pow(s / 0.50, 2));
+    const wCliff = wStrike * wCross;
+    const cliffTarget = 678.0 - 222.0 * Math.tanh(s / 0.038); // ~900m upper bench -> ~456m lower bench (~424m scarp drop)
+    h = h * (1.0 - wCliff * 0.94) + cliffTarget * (wCliff * 0.94);
+
+    // 5. Southwest Basin Rim & Depression (盆地 + 湖泊, 最低35m)
+    // Enclosing hills around SW basin (-1.75, +2.05)
+    h += rotGauss(x, z, -3.35, 1.85, 0.58, 1.10, -8, 165.0);  // West rim
+    h += rotGauss(x, z, -1.75, 3.48, 1.15, 0.55,  4, 150.0);  // South rim
+    h += rotGauss(x, z, -3.10, 3.15, 0.68, 0.62, 35, 140.0);  // SW rim corner
+    // Basin bowl depression pulling center down to ~35m
+    h -= rotGauss(x, z, -1.75, 2.05, 0.72, 0.62, -12, 245.0);
+
+    // 6. Southern Isolated Hill (孤丘, 448m)
+    h += rotGauss(x, z, 1.80, 2.05, 0.54, 0.46, -22, 275.0);
+
+    // 7. River Valley Carvings (Two rivers flowing south from saddles, merging strictly downhill into SW lake)
+    const cw = closestOnPolyline(x, z, riverPolylines.west);
+    const ce = closestOnPolyline(x, z, riverPolylines.east);
+    const cm = closestOnPolyline(x, z, riverPolylines.merged);
+
+    // Concave mountain-stream riverbed profiles (steep upper gorge, gentle lower valley -> confluence 165m -> lake 75m)
+    const bedW = 165.0 + 505.0 * Math.pow(1 - cw.t, 2.5);
+    const bedE = 165.0 + 545.0 * Math.pow(1 - ce.t, 2.6);
+    const bedM =  75.0 +  90.0 * (1 - cm.t);
+
+    // Valley width tapers smoothly downstream
+    const widthW = 0.28 + 0.14 * cw.t;
+    const widthE = 0.28 + 0.14 * ce.t;
+    const widthM = 0.40 + 0.10 * cm.t;
+
+    const influenceW = Math.exp(-Math.pow(cw.dist / widthW, 2));
+    const influenceE = Math.exp(-Math.pow(ce.dist / widthE, 2));
+    const influenceM = Math.exp(-Math.pow(cm.dist / widthM, 2));
+
+    // Carve full valley trough so river centerlines match monotonic bed elevation & flanks stay higher
+    h = h * (1 - influenceW) + bedW * influenceW;
+    h = h * (1 - influenceE) + bedE * influenceE;
+    h = h * (1 - influenceM) + bedM * influenceM;
+
+    // 8. Subtle geological micro-relief (attenuated near exact peaks, saddles, cliff, and rivers)
+    let calmMask = 1.0;
+    const landmarksToCalm = [
+      [-2.25, -1.65], [0.15, -1.80], [2.25, -1.55],
+      [-1.05, -1.72], [1.20, -1.68], [-1.75, 2.05], [1.80, 2.05]
+    ];
+    for (let i = 0; i < landmarksToCalm.length; i++) {
+      const lx = landmarksToCalm[i][0], lz = landmarksToCalm[i][1];
+      const d2 = (x - lx) * (x - lx) + (z - lz) * (z - lz);
+      calmMask *= (1.0 - 0.88 * Math.exp(-d2 / 0.16));
+    }
+    calmMask *= (1.0 - 0.95 * Math.max(influenceW, influenceE, influenceM));
+    calmMask *= (1.0 - 0.95 * wCliff);
+    h += fbm(x * 1.45 + 11.3, z * 1.45 - 5.7) * 28.0 * calmMask;
+
+    return h;
+  }
+
+  function buildHeightmap() {
+    riverPolylines = {
+      west: densifySpline(RIVER_PATHS.west, 18),
+      east: densifySpline(RIVER_PATHS.east, 18),
+      merged: densifySpline(RIVER_PATHS.merged, 16)
+    };
+
+    // First pass: evaluate raw procedural field
+    for (let iz = 0; iz < GRID; iz++) {
+      const z = idxToKm(iz);
+      for (let ix = 0; ix < GRID; ix++) {
+        const x = idxToKm(ix);
+        heightGrid[iz * GRID + ix] = evalBaseHeight(x, z);
+      }
+    }
+
+    // Second pass: smooth radial calibration at exact landmarks so values match cartographic targets
+    const calibrationTargets = [
+      { x: -2.25, z: -1.65, target: 1432.0, sigma: 0.36 }, // 主峰
+      { x:  0.15, z: -1.80, target: 1057.0, sigma: 0.35 }, // 中峰
+      { x:  2.25, z: -1.55, target: 1268.0, sigma: 0.36 }, // 东峰
+      { x: -1.05, z: -1.72, target:  747.0, sigma: 0.25 }, // 鞍部(西)
+      { x:  1.20, z: -1.68, target:  798.0, sigma: 0.25 }, // 鞍部(东)
+      { x:  1.80, z:  2.05, target:  448.0, sigma: 0.36 }, // 孤丘
+      { x: -1.75, z:  2.05, target:   35.0, sigma: 0.38 }  // 盆底最低点
+    ];
+
+    // 3 quick Gauss-Seidel passes resolve tiny tail overlaps between nearby nodes
+    for (let iter = 0; iter < 3; iter++) {
+      const deltas = calibrationTargets.map(ct => {
+        const cur = sampleHeightKm(ct.x, ct.z);
+        return ct.target - cur;
+      });
+      for (let iz = 0; iz < GRID; iz++) {
+        const z = idxToKm(iz);
+        for (let ix = 0; ix < GRID; ix++) {
+          const x = idxToKm(ix);
+          let adj = 0;
+          for (let k = 0; k < calibrationTargets.length; k++) {
+            const ct = calibrationTargets[k];
+            const dx = x - ct.x;
+            const dz = z - ct.z;
+            adj += deltas[k] * Math.exp(-(dx * dx + dz * dz) / (2 * ct.sigma * ct.sigma));
+          }
+          heightGrid[iz * GRID + ix] += adj;
+        }
+      }
+    }
+
+    // Clamp global range cleanly between 35.0m (basin floor) and 1432.0m (main peak)
+    for (let i = 0; i < heightGrid.length; i++) {
+      if (heightGrid[i] < 35.0) heightGrid[i] = 35.0;
+      if (heightGrid[i] > 1432.0) heightGrid[i] = 1432.0;
+    }
+
+    // Compute terrain slope angle (tangent of slope in m/m) at every cell
+    const cellMeters = (SIZE_KM * 1000.0) / (GRID - 1);
+    for (let iz = 0; iz < GRID; iz++) {
+      const z0 = Math.max(0, iz - 1);
+      const z1 = Math.min(GRID - 1, iz + 1);
+      const dzMeters = (z1 - z0) * cellMeters;
+      for (let ix = 0; ix < GRID; ix++) {
+        const x0 = Math.max(0, ix - 1);
+        const x1 = Math.min(GRID - 1, ix + 1);
+        const dxMeters = (x1 - x0) * cellMeters;
+        const dhdx = (heightGrid[iz * GRID + x1] - heightGrid[iz * GRID + x0]) / dxMeters;
+        const dhdz = (heightGrid[z1 * GRID + ix] - heightGrid[z0 * GRID + ix]) / dzMeters;
+        slopeGrid[iz * GRID + ix] = Math.sqrt(dhdx * dhdx + dhdz * dhdz);
+      }
+    }
+  }
+
+  // Bilinear interpolation of elevation in meters given (xKm, zKm)
+  function sampleHeightKm(xKm, zKm) {
+    const fx = Math.max(0, Math.min(GRID - 1.0001, kmToIdx(xKm)));
+    const fz = Math.max(0, Math.min(GRID - 1.0001, kmToIdx(zKm)));
+    const ix = Math.floor(fx), iz = Math.floor(fz);
+    const tx = fx - ix, tz = fz - iz;
+    const h00 = heightGrid[iz * GRID + ix];
+    const h10 = heightGrid[iz * GRID + ix + 1];
+    const h01 = heightGrid[(iz + 1) * GRID + ix];
+    const h11 = heightGrid[(iz + 1) * GRID + ix + 1];
+    return (h00 * (1 - tx) + h10 * tx) * (1 - tz) + (h01 * (1 - tx) + h11 * tx) * tz;
+  }
+
+  function sampleSlopeKm(xKm, zKm) {
+    const fx = Math.max(0, Math.min(GRID - 1.0001, kmToIdx(xKm)));
+    const fz = Math.max(0, Math.min(GRID - 1.0001, kmToIdx(zKm)));
+    const ix = Math.floor(fx), iz = Math.floor(fz);
+    const tx = fx - ix, tz = fz - iz;
+    const s00 = slopeGrid[iz * GRID + ix];
+    const s10 = slopeGrid[iz * GRID + ix + 1];
+    const s01 = slopeGrid[(iz + 1) * GRID + ix];
+    const s11 = slopeGrid[(iz + 1) * GRID + ix + 1];
+    return (s00 * (1 - tx) + s10 * tx) * (1 - tz) + (s01 * (1 - tx) + s11 * tx) * tz;
+  }
+
+  function getQuantizedHeight(rawH, interval) {
+    return Math.floor(rawH / interval) * interval;
+  }
+
+  function getDisplayHeightKm(xKm, zKm) {
+    const raw = sampleHeightKm(xKm, zKm);
+    return state.toggles.terrace ? getQuantizedHeight(raw, state.interval) : raw;
+  }
+
+  /* ============================================================================
+   * 4. MARCHING SQUARES CONTOUR ENGINE
+   * ========================================================================== */
+  function isMajorLevel(level, interval) {
+    if (interval === 50) return level % 200 === 0;
+    if (interval === 100) return level % 500 === 0;
+    return level % 400 === 0;
+  }
+
+  function interpEdge(a, b, level) {
+    const denom = b - a;
+    if (Math.abs(denom) < 1e-6) return 0.5;
+    return Math.max(0, Math.min(1, (level - a) / denom));
+  }
+
+  // Extract iso-segments for a list of levels via Marching Squares (cell-first optimization)
+  function extractContourLevels(levels) {
+    // Returns Map<level, Array<[u0, v0, u1, v1]>> where u,v in [0, 1]
+    const result = new Map();
+    for (const lvl of levels) result.set(lvl, []);
+
+    const invN = 1.0 / (GRID - 1);
+    const minLvl = levels[0];
+    const maxLvl = levels[levels.length - 1];
+
+    for (let iz = 0; iz < GRID - 1; iz++) {
+      const v0 = iz * invN;
+      const v1 = (iz + 1) * invN;
+      const row0 = iz * GRID;
+      const row1 = (iz + 1) * GRID;
+
+      for (let ix = 0; ix < GRID - 1; ix++) {
+        const tl = heightGrid[row0 + ix];
+        const tr = heightGrid[row0 + ix + 1];
+        const br = heightGrid[row1 + ix + 1];
+        const bl = heightGrid[row1 + ix];
+
+        const cellMin = Math.min(tl, tr, br, bl);
+        const cellMax = Math.max(tl, tr, br, bl);
+        if (cellMax < minLvl || cellMin > maxLvl) continue;
+
+        const u0 = ix * invN;
+        const u1 = (ix + 1) * invN;
+
+        for (let l = 0; l < levels.length; l++) {
+          const level = levels[l];
+          if (level < cellMin || level > cellMax) continue;
+
+          // Bitmask: 8=TL, 4=TR, 2=BR, 1=BL
+          let mask = 0;
+          if (tl >= level) mask |= 8;
+          if (tr >= level) mask |= 4;
+          if (br >= level) mask |= 2;
+          if (bl >= level) mask |= 1;
+          if (mask === 0 || mask === 15) continue;
+
+          // Edge points: 0=top, 1=right, 2=bottom, 3=left
+          const pt = (edge) => {
+            if (edge === 0) return [u0 + interpEdge(tl, tr, level) * invN, v0];
+            if (edge === 1) return [u1, v0 + interpEdge(tr, br, level) * invN];
+            if (edge === 2) return [u0 + interpEdge(bl, br, level) * invN, v1];
+            return [u0, v0 + interpEdge(tl, bl, level) * invN];
+          };
+
+          const arr = result.get(level);
+          const center = (tl + tr + br + bl) * 0.25;
+          switch (mask) {
+            case 1: case 14: { const a = pt(3), b = pt(2); arr.push([a[0], a[1], b[0], b[1]]); break; }
+            case 2: case 13: { const a = pt(2), b = pt(1); arr.push([a[0], a[1], b[0], b[1]]); break; }
+            case 3: case 12: { const a = pt(3), b = pt(1); arr.push([a[0], a[1], b[0], b[1]]); break; }
+            case 4: case 11: { const a = pt(0), b = pt(1); arr.push([a[0], a[1], b[0], b[1]]); break; }
+            case 6: case 9:  { const a = pt(0), b = pt(2); arr.push([a[0], a[1], b[0], b[1]]); break; }
+            case 7: case 8:  { const a = pt(3), b = pt(0); arr.push([a[0], a[1], b[0], b[1]]); break; }
+            case 5: {
+              if (center >= level) {
+                const a = pt(3), b = pt(0), c = pt(2), d = pt(1);
+                arr.push([a[0], a[1], b[0], b[1]], [c[0], c[1], d[0], d[1]]);
+              } else {
+                const a = pt(3), b = pt(2), c = pt(0), d = pt(1);
+                arr.push([a[0], a[1], b[0], b[1]], [c[0], c[1], d[0], d[1]]);
+              }
+              break;
+            }
+            case 10: {
+              if (center >= level) {
+                const a = pt(0), b = pt(1), c = pt(3), d = pt(2);
+                arr.push([a[0], a[1], b[0], b[1]], [c[0], c[1], d[0], d[1]]);
+              } else {
+                const a = pt(3), b = pt(0), c = pt(2), d = pt(1);
+                arr.push([a[0], a[1], b[0], b[1]], [c[0], c[1], d[0], d[1]]);
+              }
+              break;
+            }
+          }
+        }
+      }
+    }
+    return result;
+  }
+
+  let cachedInterval = -1;
+  let cachedContours = null;
+  function getContoursForInterval(interval) {
+    if (cachedInterval === interval && cachedContours) return cachedContours;
+    const levels = [];
+    for (let lvl = interval; lvl <= 1450; lvl += interval) {
+      levels.push(lvl);
+    }
+    cachedContours = extractContourLevels(levels);
+    cachedInterval = interval;
+    return cachedContours;
+  }
+
+  /* ============================================================================
+   * 5. THREE.JS 3D SCENE, SHADERS & GEOMETRIES
+   * ========================================================================== */
+  let renderer, scene, camera, controls;
+  let terrainMesh, terrainMat, terrainGeo;
+  let wallMesh, wallGeo, wallMat;
+  let contourMinorLines, contourMajorLines;
+  let projBaseMesh, projBaseCanvas, projBaseTex, cornerDropLines;
+  let lakeMesh, riverGroup;
+  let treeInstanced, treeData = [];
+  let slicePlaneMesh, sliceRingLines, sliceProjRingLines, sliceRaysLines;
+  let seaLevelMesh;
+  let ridgeLineMesh;
+  let transectGroup;
+  let quizBeaconGroup, quizBeamMesh, quizRing1, quizRing2;
+
+  const clock = new THREE.Clock();
+  let cameraAnim = null;
+
+  // Custom GLSL Terrain Shader
+  const TERRAIN_VERT = `
+    attribute float aRawElev;
+    attribute float aSlope;
+    uniform float uExag;
+    uniform float uElevToWorld;
+    varying vec3 vWorldPos;
+    varying vec3 vNormalDir;
+    varying float vRawElev;
+    varying float vSlope;
+
+    void main() {
+      vRawElev = aRawElev;
+      vSlope = aSlope;
+      vec4 worldPos = modelMatrix * vec4(position, 1.0);
+      vWorldPos = worldPos.xyz;
+      vNormalDir = normalize(normal);
+      gl_Position = projectionMatrix * viewMatrix * worldPos;
+    }
+  `;
+
+  const TERRAIN_FRAG = `
+    uniform int uSurfaceMode;
+    uniform float uTime;
+    uniform float uClouds;
+    uniform float uCutActive;
+    uniform float uCutAbove;
+    uniform float uCutElev;
+    uniform float uHoverActive;
+    uniform vec2 uHoverXZ;
+    uniform float uExag;
+
+    varying vec3 vWorldPos;
+    varying vec3 vNormalDir;
+    varying float vRawElev;
+    varying float vSlope;
+
+    float hash(vec2 p) {
+      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+    }
+    float vnoise(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      vec2 u = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(hash(i + vec2(0.0,0.0)), hash(i + vec2(1.0,0.0)), u.x),
+        mix(hash(i + vec2(0.0,1.0)), hash(i + vec2(1.0,1.0)), u.x),
+        u.y
+      );
+    }
+    float cloudNoise(vec2 p) {
+      float v = 0.0;
+      v += 0.55 * vnoise(p);
+      v += 0.30 * vnoise(p * 2.1 + vec2(4.2, 1.7));
+      v += 0.15 * vnoise(p * 4.3 - vec2(2.1, 6.4));
+      return v;
+    }
+
+    vec3 getRealisticColor(float elev, float slope, vec3 pos) {
+      // Shore & lakebed silt
+      vec3 cLakeBed = vec3(0.20, 0.25, 0.24);
+      vec3 cLowGreen = vec3(0.24, 0.37, 0.21);
+      vec3 cMidForest = vec3(0.22, 0.32, 0.19);
+      vec3 cScrub = vec3(0.45, 0.40, 0.28);
+      vec3 cAlpineRock = vec3(0.54, 0.50, 0.46);
+      vec3 cDarkCliff = vec3(0.27, 0.25, 0.24);
+      vec3 cSnow = vec3(0.92, 0.91, 0.89);
+
+      vec3 col = cLowGreen;
+      if (elev < 95.0) {
+        col = mix(cLakeBed, cLowGreen, smoothstep(65.0, 96.0, elev));
+      } else if (elev < 380.0) {
+        col = mix(cLowGreen, cMidForest, smoothstep(95.0, 380.0, elev));
+      } else if (elev < 760.0) {
+        col = mix(cMidForest, cScrub, smoothstep(380.0, 760.0, elev));
+      } else if (elev < 1140.0) {
+        col = mix(cScrub, cAlpineRock, smoothstep(760.0, 1100.0, elev));
+      } else {
+        col = cAlpineRock;
+      }
+
+      // Micro geological texture
+      float grain = vnoise(pos.xz * 1.8) * 0.12 - 0.06;
+      col += grain * 0.5;
+
+      // Steep rock strata exposure
+      float rockMask = smoothstep(0.45, 0.85, slope);
+      float strata = sin(elev * 0.14 + vnoise(pos.xz * 0.7) * 2.5) * 0.04;
+      col = mix(col, cDarkCliff + strata, rockMask * 0.85);
+
+      // Snow caps above ~1150m on non-vertical slopes
+      float snowAlt = smoothstep(1110.0, 1225.0, elev);
+      float snowSlope = 1.0 - smoothstep(0.55, 0.95, slope);
+      col = mix(col, cSnow, snowAlt * snowSlope * 0.92);
+      return col;
+    }
+
+    vec3 getHypsometricColor(float elev) {
+      vec3 c0 = vec3(0.16, 0.42, 0.30); // < 150
+      vec3 c1 = vec3(0.36, 0.60, 0.34); // 150-350
+      vec3 c2 = vec3(0.76, 0.75, 0.40); // 350-600
+      vec3 c3 = vec3(0.84, 0.58, 0.32); // 600-850
+      vec3 c4 = vec3(0.68, 0.35, 0.24); // 850-1150
+      vec3 c5 = vec3(0.90, 0.85, 0.80); // 1150-1450
+      if (elev < 150.0) return mix(c0, c1, smoothstep(35.0, 150.0, elev));
+      if (elev < 350.0) return mix(c1, c2, smoothstep(150.0, 350.0, elev));
+      if (elev < 600.0) return mix(c2, c3, smoothstep(350.0, 600.0, elev));
+      if (elev < 850.0) return mix(c3, c4, smoothstep(600.0, 850.0, elev));
+      return mix(c4, c5, smoothstep(850.0, 1380.0, elev));
+    }
+
+    vec3 getSlopeColor(float slope) {
+      float deg = degrees(atan(slope));
+      vec3 cFlat = vec3(0.15, 0.32, 0.40);
+      vec3 cGentle = vec3(0.28, 0.60, 0.40);
+      vec3 cMod = vec3(0.87, 0.71, 0.31);
+      vec3 cSteep = vec3(0.86, 0.38, 0.20);
+      vec3 cCliff = vec3(0.88, 0.20, 0.34);
+      if (deg < 8.0) return mix(cFlat, cGentle, smoothstep(0.0, 8.0, deg));
+      if (deg < 18.0) return mix(cGentle, cMod, smoothstep(8.0, 18.0, deg));
+      if (deg < 32.0) return mix(cMod, cSteep, smoothstep(18.0, 32.0, deg));
+      return mix(cSteep, cCliff, smoothstep(32.0, 52.0, deg));
+    }
+
+    void main() {
+      if (uCutAbove > 0.5 && vRawElev > uCutElev) {
+        discard;
+      }
+
+      vec3 N = normalize(vNormalDir);
+      vec3 L = normalize(vec3(0.65, 0.72, 0.45));
+      vec3 L2 = normalize(vec3(-0.5, 0.4, -0.6));
+
+      vec3 baseCol;
+      if (uSurfaceMode == 0) {
+        baseCol = getRealisticColor(vRawElev, vSlope, vWorldPos);
+      } else if (uSurfaceMode == 1) {
+        baseCol = getHypsometricColor(vRawElev);
+      } else {
+        baseCol = getSlopeColor(vSlope);
+      }
+
+      float diff1 = max(dot(N, L), 0.0);
+      float diff2 = max(dot(N, L2), 0.0) * 0.22;
+      float hemi = 0.5 + 0.5 * N.y;
+
+      // Drifting cloud shadows
+      float cloudAtten = 1.0;
+      if (uClouds > 0.5) {
+        float cn = cloudNoise(vWorldPos.xz * 0.055 + vec2(uTime * 0.045, uTime * 0.022));
+        cloudAtten = 1.0 - smoothstep(0.48, 0.72, cn) * 0.42;
+      }
+
+      vec3 lit = baseCol * (0.30 + 0.22 * hemi + (0.72 * diff1 + diff2) * cloudAtten);
+
+      // Highlight slice contour ring when Chapter 01 cutting plane is active
+      if (uCutActive > 0.5) {
+        float distCut = abs(vRawElev - uCutElev);
+        float cutBand = 1.0 - smoothstep(0.0, 7.5, distCut);
+        lit = mix(lit, vec3(0.95, 0.78, 0.40), cutBand * 0.85);
+      }
+
+      // Hover spotlight ring synced with minimap & mouse raycast
+      if (uHoverActive > 0.5) {
+        float dHover = length(vWorldPos.xz - uHoverXZ);
+        float ring = smoothstep(0.35, 0.7, dHover) * (1.0 - smoothstep(0.9, 1.3, dHover));
+        float dotC = 1.0 - smoothstep(0.0, 0.45, dHover);
+        lit = mix(lit, vec3(0.95, 0.80, 0.45), clamp(ring * 0.9 + dotC * 0.7, 0.0, 1.0));
+      }
+
+      gl_FragColor = vec4(lit, 1.0);
+    }
+  `;
+
+  // Side strata wall shader
+  const WALL_VERT = `
+    varying vec3 vWorldPos;
+    varying vec3 vNormalDir;
+    void main() {
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldPos = wp.xyz;
+      vNormalDir = normalize(normal);
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `;
+  const WALL_FRAG = `
+    varying vec3 vWorldPos;
+    varying vec3 vNormalDir;
+    void main() {
+      vec3 N = normalize(vNormalDir);
+      vec3 L = normalize(vec3(0.6, 0.7, 0.4));
+      float diff = max(dot(N, L), 0.0) * 0.55 + 0.45;
+      float band1 = sin(vWorldPos.y * 2.1 + sin(vWorldPos.x * 0.12 + vWorldPos.z * 0.12) * 0.6);
+      float band2 = sin(vWorldPos.y * 5.2);
+      vec3 darkRock = vec3(0.09, 0.10, 0.12);
+      vec3 shale = vec3(0.16, 0.15, 0.14);
+      vec3 sandstone = vec3(0.24, 0.20, 0.16);
+      vec3 col = mix(darkRock, shale, 0.5 + 0.5 * band1);
+      col = mix(col, sandstone, smoothstep(0.45, 0.95, band2) * 0.45);
+      // Warm rim highlight near top soil cut
+      gl_FragColor = vec4(col * diff, 1.0);
+    }
+  `;
+
+  function initThree() {
+    const canvas = document.getElementById('gl-canvas');
+    const vp = document.getElementById('viewport');
+
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(vp.clientWidth, vp.clientHeight, false);
+    renderer.setClearColor(0x0b0d10, 1);
+
+    scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x0b0d10, 0.0022);
+
+    camera = new THREE.PerspectiveCamera(42, vp.clientWidth / vp.clientHeight, 0.5, 500);
+    camera.position.set(52, 46, 68);
+
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 6, 0);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.075;
+    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.minDistance = 18;
+    controls.maxDistance = 175;
+    controls.autoRotateSpeed = 0.65;
+
+    controls.addEventListener('start', () => {
+      cameraAnim = null;
+    });
+
+    // Subtle museum lighting for non-shader meshes (trees, pins, beacons)
+    const amb = new THREE.HemisphereLight(0xdde8f5, 0x201d19, 0.72);
+    scene.add(amb);
+    const dir = new THREE.DirectionalLight(0xfff1d6, 1.05);
+    dir.position.set(55, 70, 38);
+    scene.add(dir);
+
+    buildTerrainGeometry();
+    buildSideWallsGeometry();
+    buildContourLines3D();
+    buildProjectionBase();
+    buildWaterFeatures();
+    buildTrees();
+    buildInteractiveOverlays();
+
+    window.addEventListener('resize', onResize);
+  }
+
+  function buildTerrainGeometry() {
+    const vertCount = GRID * GRID;
+    const positions = new Float32Array(vertCount * 3);
+    const rawElevs = new Float32Array(vertCount);
+    const slopes = new Float32Array(vertCount);
+    const step = WORLD_SIZE / (GRID - 1);
+
+    for (let iz = 0; iz < GRID; iz++) {
+      const z = -HALF_WORLD + iz * step;
+      for (let ix = 0; ix < GRID; ix++) {
+        const x = -HALF_WORLD + ix * step;
+        const idx = iz * GRID + ix;
+        const h = heightGrid[idx];
+        positions[idx * 3] = x;
+        positions[idx * 3 + 1] = h * ELEV_TO_WORLD * state.exag;
+        positions[idx * 3 + 2] = z;
+        rawElevs[idx] = h;
+        slopes[idx] = slopeGrid[idx];
+      }
+    }
+
+    const indices = new Uint32Array((GRID - 1) * (GRID - 1) * 6);
+    let ptr = 0;
+    for (let iz = 0; iz < GRID - 1; iz++) {
+      for (let ix = 0; ix < GRID - 1; ix++) {
+        const tl = iz * GRID + ix;
+        const tr = tl + 1;
+        const bl = tl + GRID;
+        const br = bl + 1;
+        indices[ptr++] = tl;
+        indices[ptr++] = bl;
+        indices[ptr++] = tr;
+        indices[ptr++] = tr;
+        indices[ptr++] = bl;
+        indices[ptr++] = br;
+      }
+    }
+
+    terrainGeo = new THREE.BufferGeometry();
+    terrainGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    terrainGeo.setAttribute('aRawElev', new THREE.BufferAttribute(rawElevs, 1));
+    terrainGeo.setAttribute('aSlope', new THREE.BufferAttribute(slopes, 1));
+    terrainGeo.setIndex(new THREE.BufferAttribute(indices, 1));
+    terrainGeo.computeVertexNormals();
+
+    terrainMat = new THREE.ShaderMaterial({
+      vertexShader: TERRAIN_VERT,
+      fragmentShader: TERRAIN_FRAG,
+      uniforms: {
+        uSurfaceMode: { value: 0 },
+        uTime: { value: 0 },
+        uClouds: { value: 1.0 },
+        uCutActive: { value: 0.0 },
+        uCutAbove: { value: 0.0 },
+        uCutElev: { value: 450.0 },
+        uHoverActive: { value: 0.0 },
+        uHoverXZ: { value: new THREE.Vector2(0, 0) },
+        uExag: { value: state.exag },
+        uElevToWorld: { value: ELEV_TO_WORLD }
+      },
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
+      side: THREE.DoubleSide
+    });
+
+    terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+    scene.add(terrainMesh);
+  }
+
+  function updateTerrainVertices() {
+    const posAttr = terrainGeo.getAttribute('position');
+    const arr = posAttr.array;
+    const scaleY = ELEV_TO_WORLD * state.exag;
+    const terrace = state.toggles.terrace;
+    const interval = state.interval;
+
+    for (let i = 0; i < GRID * GRID; i++) {
+      let h = heightGrid[i];
+      if (terrace) h = getQuantizedHeight(h, interval);
+      arr[i * 3 + 1] = h * scaleY;
+    }
+    posAttr.needsUpdate = true;
+    terrainGeo.computeVertexNormals();
+    updateSideWallsVertices();
+    updateContourLines3D();
+    updateWaterElevations();
+    updateTreeTransforms();
+    updateSliceVisuals();
+    updateTransectVisual();
+    updateRidgeLineGeometry();
+  }
+
+  // Watertight geological strata walls around all 4 edges + bottom plate
+  function buildSideWallsGeometry() {
+    // 4 edges, each has GRID columns × 2 rows (top rim, bottom floor) + 1 bottom quad
+    const edgeVerts = GRID * 2 * 4 + 4;
+    const positions = new Float32Array(edgeVerts * 3);
+    const indices = [];
+
+    const step = WORLD_SIZE / (GRID - 1);
+    const pushEdge = (offsetVert, getCoord) => {
+      for (let i = 0; i < GRID; i++) {
+        const c = getCoord(i);
+        const topI = offsetVert + i * 2;
+        const botI = topI + 1;
+        positions[topI * 3] = c.x;
+        positions[topI * 3 + 1] = c.y;
+        positions[topI * 3 + 2] = c.z;
+        positions[botI * 3] = c.x;
+        positions[botI * 3 + 1] = BASE_FLOOR_Y;
+        positions[botI * 3 + 2] = c.z;
+      }
+      for (let i = 0; i < GRID - 1; i++) {
+        const a = offsetVert + i * 2;
+        const b = a + 1;
+        const c = a + 2;
+        const d = a + 3;
+        indices.push(a, b, c, c, b, d);
+      }
+    };
+
+    const scaleY = ELEV_TO_WORLD * state.exag;
+    let off = 0;
+    // South wall (+Z, left to right)
+    pushEdge(off, i => ({ x: -HALF_WORLD + i * step, z: HALF_WORLD, y: heightGrid[(GRID - 1) * GRID + i] * scaleY }));
+    off += GRID * 2;
+    // East wall (+X, front to back)
+    pushEdge(off, i => ({ x: HALF_WORLD, z: HALF_WORLD - i * step, y: heightGrid[(GRID - 1 - i) * GRID + (GRID - 1)] * scaleY }));
+    off += GRID * 2;
+    // North wall (-Z, right to left)
+    pushEdge(off, i => ({ x: HALF_WORLD - i * step, z: -HALF_WORLD, y: heightGrid[GRID - 1 - i] * scaleY }));
+    off += GRID * 2;
+    // West wall (-X, back to front)
+    pushEdge(off, i => ({ x: -HALF_WORLD, z: -HALF_WORLD + i * step, y: heightGrid[i * GRID] * scaleY }));
+    off += GRID * 2;
+
+    // Bottom plate
+    const b0 = off;
+    const corners = [[-HALF_WORLD, -HALF_WORLD], [HALF_WORLD, -HALF_WORLD], [HALF_WORLD, HALF_WORLD], [-HALF_WORLD, HALF_WORLD]];
+    for (let k = 0; k < 4; k++) {
+      positions[(b0 + k) * 3] = corners[k][0];
+      positions[(b0 + k) * 3 + 1] = BASE_FLOOR_Y;
+      positions[(b0 + k) * 3 + 2] = corners[k][1];
+    }
+    indices.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3);
+
+    wallGeo = new THREE.BufferGeometry();
+    wallGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    wallGeo.setIndex(indices);
+    wallGeo.computeVertexNormals();
+
+    wallMat = new THREE.ShaderMaterial({
+      vertexShader: WALL_VERT,
+      fragmentShader: WALL_FRAG,
+      side: THREE.DoubleSide
+    });
+    wallMesh = new THREE.Mesh(wallGeo, wallMat);
+    scene.add(wallMesh);
+  }
+
+  function updateSideWallsVertices() {
+    const pos = wallGeo.getAttribute('position').array;
+    const scaleY = ELEV_TO_WORLD * state.exag;
+    const terrace = state.toggles.terrace;
+    const interval = state.interval;
+    const getH = (idx) => {
+      let h = heightGrid[idx];
+      if (terrace) h = getQuantizedHeight(h, interval);
+      if (state.cutAbove && h > state.cutElev) h = state.cutElev;
+      return h * scaleY;
+    };
+
+    let off = 0;
+    for (let i = 0; i < GRID; i++) pos[(off + i * 2) * 3 + 1] = getH((GRID - 1) * GRID + i);
+    off += GRID * 2;
+    for (let i = 0; i < GRID; i++) pos[(off + i * 2) * 3 + 1] = getH((GRID - 1 - i) * GRID + (GRID - 1));
+    off += GRID * 2;
+    for (let i = 0; i < GRID; i++) pos[(off + i * 2) * 3 + 1] = getH(GRID - 1 - i);
+    off += GRID * 2;
+    for (let i = 0; i < GRID; i++) pos[(off + i * 2) * 3 + 1] = getH(i * GRID);
+
+    wallGeo.getAttribute('position').needsUpdate = true;
+    wallGeo.computeVertexNormals();
+  }
+
+  function buildContourLines3D() {
+    const minorMat = new THREE.LineBasicMaterial({ color: 0xe8dcc8, transparent: true, opacity: 0.42 });
+    const majorMat = new THREE.LineBasicMaterial({ color: 0xd8b36a, transparent: true, opacity: 0.88 });
+    contourMinorLines = new THREE.LineSegments(new THREE.BufferGeometry(), minorMat);
+    contourMajorLines = new THREE.LineSegments(new THREE.BufferGeometry(), majorMat);
+    scene.add(contourMinorLines);
+    scene.add(contourMajorLines);
+    updateContourLines3D();
+  }
+
+  function updateContourLines3D() {
+    const contoursMap = getContoursForInterval(state.interval);
+    const scaleY = ELEV_TO_WORLD * state.exag;
+    const minorPos = [];
+    const majorPos = [];
+    const yLift = state.toggles.terrace ? 0.14 : 0.09;
+
+    contoursMap.forEach((segs, level) => {
+      if (state.cutAbove && level > state.cutElev + 0.5) return;
+      const target = isMajorLevel(level, state.interval) ? majorPos : minorPos;
+      const y = level * scaleY + yLift;
+      for (let i = 0; i < segs.length; i++) {
+        const s = segs[i];
+        const x0 = -HALF_WORLD + s[0] * WORLD_SIZE;
+        const z0 = -HALF_WORLD + s[1] * WORLD_SIZE;
+        const x1 = -HALF_WORLD + s[2] * WORLD_SIZE;
+        const z1 = -HALF_WORLD + s[3] * WORLD_SIZE;
+        target.push(x0, y, z0, x1, y, z1);
+      }
+    });
+
+    contourMinorLines.geometry.dispose();
+    contourMinorLines.geometry = new THREE.BufferGeometry();
+    contourMinorLines.geometry.setAttribute('position', new THREE.Float32BufferAttribute(minorPos, 3));
+
+    contourMajorLines.geometry.dispose();
+    contourMajorLines.geometry = new THREE.BufferGeometry();
+    contourMajorLines.geometry.setAttribute('position', new THREE.Float32BufferAttribute(majorPos, 3));
+
+    contourMinorLines.visible = state.toggles.contours;
+    contourMajorLines.visible = state.toggles.contours;
+  }
+
+  // Floating 2D Projection Base beneath the 3D terrain block
+  function buildProjectionBase() {
+    projBaseCanvas = document.createElement('canvas');
+    projBaseCanvas.width = 1024;
+    projBaseCanvas.height = 1024;
+    projBaseTex = new THREE.CanvasTexture(projBaseCanvas);
+    projBaseTex.anisotropy = 4;
+
+    const geom = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE);
+    geom.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({
+      map: projBaseTex,
+      transparent: true,
+      opacity: 0.92,
+      side: THREE.DoubleSide
+    });
+    projBaseMesh = new THREE.Mesh(geom, mat);
+    projBaseMesh.position.y = PROJ_BASE_Y;
+    scene.add(projBaseMesh);
+
+    // 4 subtle vertical dashed drop lines at corners connecting terrain base to 2D projection base
+    const cornerPts = [
+      -HALF_WORLD, BASE_FLOOR_Y, -HALF_WORLD, -HALF_WORLD, PROJ_BASE_Y, -HALF_WORLD,
+       HALF_WORLD, BASE_FLOOR_Y, -HALF_WORLD,  HALF_WORLD, PROJ_BASE_Y, -HALF_WORLD,
+       HALF_WORLD, BASE_FLOOR_Y,  HALF_WORLD,  HALF_WORLD, PROJ_BASE_Y,  HALF_WORLD,
+      -HALF_WORLD, BASE_FLOOR_Y,  HALF_WORLD, -HALF_WORLD, PROJ_BASE_Y,  HALF_WORLD
+    ];
+    const dropGeo = new THREE.BufferGeometry();
+    dropGeo.setAttribute('position', new THREE.Float32BufferAttribute(cornerPts, 3));
+    cornerDropLines = new THREE.LineSegments(dropGeo, new THREE.LineBasicMaterial({
+      color: 0xd8b36a, transparent: true, opacity: 0.28
+    }));
+    scene.add(cornerDropLines);
+
+    redrawProjectionBaseTexture();
+  }
+
+  function redrawProjectionBaseTexture() {
+    const ctx = projBaseCanvas.getContext('2d');
+    const S = projBaseCanvas.width;
+    ctx.clearRect(0, 0, S, S);
+
+    ctx.fillStyle = 'rgba(15, 18, 24, 0.94)';
+    ctx.fillRect(0, 0, S, S);
+
+    // Subtle 1 km grid
+    ctx.strokeStyle = 'rgba(232, 220, 200, 0.07)';
+    ctx.lineWidth = 1;
+    for (let k = 1; k < 8; k++) {
+      const p = (k / 8) * S;
+      ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, S); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(S, p); ctx.stroke();
+    }
+
+    // Lake mask
+    if (state.toggles.water) {
+      drawWaterOn2DCanvas(ctx, S);
+    }
+
+    // Marching Squares Contours
+    const contoursMap = getContoursForInterval(state.interval);
+    ctx.lineCap = 'round';
+    contoursMap.forEach((segs, level) => {
+      const major = isMajorLevel(level, state.interval);
+      ctx.strokeStyle = major ? 'rgba(216, 179, 106, 0.85)' : 'rgba(232, 220, 200, 0.34)';
+      ctx.lineWidth = major ? 2.2 : 1.0;
+      ctx.beginPath();
+      for (let i = 0; i < segs.length; i++) {
+        const s = segs[i];
+        ctx.moveTo(s[0] * S, s[1] * S);
+        ctx.lineTo(s[2] * S, s[3] * S);
+      }
+      ctx.stroke();
+    });
+
+    // Border & N label
+    ctx.strokeStyle = 'rgba(216, 179, 106, 0.55)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, S - 4, S - 4);
+    ctx.fillStyle = 'rgba(216, 179, 106, 0.8)';
+    ctx.font = 'bold 28px monospace';
+    ctx.fillText('N ↑', 24, 42);
+
+    projBaseTex.needsUpdate = true;
+  }
+
+  function drawWaterOn2DCanvas(ctx, S) {
+    // Draw SW basin lake wherever height <= LAKE_ELEV inside SW quadrant
+    const step = S / (GRID - 1);
+    ctx.fillStyle = 'rgba(42, 134, 198, 0.72)';
+    for (let iz = Math.floor(GRID * 0.52); iz < GRID - 1; iz++) {
+      for (let ix = 0; ix < Math.floor(GRID * 0.48); ix++) {
+        if (heightGrid[iz * GRID + ix] <= LAKE_ELEV) {
+          ctx.fillRect(ix * step, iz * step, step + 1, step + 1);
+        }
+      }
+    }
+
+    // Rivers
+    const drawRiver = (pts, lw) => {
+      ctx.strokeStyle = '#4aa8e0';
+      ctx.lineWidth = lw;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      pts.forEach((p, idx) => {
+        const px = ((p[0] + HALF_KM) / SIZE_KM) * S;
+        const py = ((p[1] + HALF_KM) / SIZE_KM) * S;
+        if (idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+    };
+    const scaleW = S / 280;
+    drawRiver(riverPolylines.west, 2.0 * scaleW);
+    drawRiver(riverPolylines.east, 2.0 * scaleW);
+    drawRiver(riverPolylines.merged, 3.0 * scaleW);
+  }
+
+  // Rivers & SW Basin Lake in 3D
+  function buildWaterFeatures() {
+    // Lake water plane inside SW basin at LAKE_ELEV, masked by true basin shoreline depth
+    const lakeW = 19, lakeH = 17, segs = 64;
+    const centerKmX = -1.60, centerKmZ = 1.95;
+    const lakeGeo = new THREE.PlaneGeometry(lakeW, lakeH, segs, segs);
+    lakeGeo.rotateX(-Math.PI / 2);
+    const lPos = lakeGeo.getAttribute('position');
+    const shoreDepth = new Float32Array(lPos.count);
+    for (let i = 0; i < lPos.count; i++) {
+      const wx = kmToWorld(centerKmX) + lPos.getX(i);
+      const wz = kmToWorld(centerKmZ) + lPos.getZ(i);
+      shoreDepth[i] = LAKE_ELEV - sampleHeightKm(worldToKm(wx), worldToKm(wz));
+    }
+    lakeGeo.setAttribute('aShoreDepth', new THREE.BufferAttribute(shoreDepth, 1));
+
+    const lakeMat = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 } },
+      vertexShader: `
+        attribute float aShoreDepth;
+        varying vec2 vUv;
+        varying float vShoreDepth;
+        void main() {
+          vUv = uv;
+          vShoreDepth = aShoreDepth;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        varying vec2 vUv;
+        varying float vShoreDepth;
+        void main() {
+          if (vShoreDepth < -1.0) discard;
+          float wave = sin(vUv.x * 42.0 + uTime * 1.4) * cos(vUv.y * 38.0 - uTime * 1.1) * 0.05;
+          float depthTint = smoothstep(0.0, 40.0, vShoreDepth);
+          vec3 shallowCol = vec3(0.22, 0.56, 0.78);
+          vec3 deepCol = vec3(0.10, 0.36, 0.62);
+          vec3 col = mix(shallowCol, deepCol, depthTint) + vec3(0.05, 0.11, 0.15) * (0.5 + wave * 6.0);
+          float alpha = smoothstep(-1.0, 2.5, vShoreDepth) * 0.88;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false
+    });
+    lakeMesh = new THREE.Mesh(lakeGeo, lakeMat);
+    lakeMesh.position.set(kmToWorld(centerKmX), LAKE_ELEV * ELEV_TO_WORLD * state.exag, kmToWorld(centerKmZ));
+    scene.add(lakeMesh);
+
+    riverGroup = new THREE.Group();
+    scene.add(riverGroup);
+    rebuildRiverRibbons();
+  }
+
+  function rebuildRiverRibbons() {
+    while (riverGroup.children.length > 0) {
+      const c = riverGroup.children.pop();
+      c.geometry.dispose();
+    }
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0x43a3dd,
+      transparent: true,
+      opacity: 0.9,
+      side: THREE.DoubleSide
+    });
+
+    const addRibbon = (pts, wStart, wEnd) => {
+      const pos = [];
+      const indices = [];
+      const scaleY = ELEV_TO_WORLD * state.exag;
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        const prev = pts[Math.max(0, i - 1)];
+        const next = pts[Math.min(pts.length - 1, i + 1)];
+        const tx = next[0] - prev[0];
+        const tz = next[1] - prev[1];
+        const len = Math.hypot(tx, tz) || 1;
+        const nx = -tz / len;
+        const nz = tx / len;
+        const t = i / (pts.length - 1);
+        const halfW = (wStart * (1 - t) + wEnd * t) * 0.5;
+        const cx = kmToWorld(p[0]);
+        const cz = kmToWorld(p[1]);
+        const y = getDisplayHeightKm(p[0], p[1]) * scaleY + 0.11;
+        pos.push(cx - nx * halfW, y, cz - nz * halfW);
+        pos.push(cx + nx * halfW, y, cz + nz * halfW);
+        if (i < pts.length - 1) {
+          const b = i * 2;
+          indices.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(indices);
+      riverGroup.add(new THREE.Mesh(g, mat));
+    };
+
+    addRibbon(riverPolylines.west, 0.24, 0.44);
+    addRibbon(riverPolylines.east, 0.24, 0.44);
+    addRibbon(riverPolylines.merged, 0.46, 0.72);
+  }
+
+  function updateWaterElevations() {
+    lakeMesh.position.y = LAKE_ELEV * ELEV_TO_WORLD * state.exag;
+    lakeMesh.visible = state.toggles.water && (!state.cutAbove || LAKE_ELEV <= state.cutElev);
+    riverGroup.visible = state.toggles.water;
+    rebuildRiverRibbons();
+  }
+
+  // Procedural Instanced Conifer Trees
+  function buildTrees() {
+    // Deterministic pseudo-random tree placement on lower/mid gentle slopes
+    const candidates = [];
+    for (let i = 0; i < 4200 && candidates.length < 1150; i++) {
+      const rx = (hash2(i, 17.3) * 2 - 1) * 3.85;
+      const rz = (hash2(i, 91.7) * 2 - 1) * 3.85;
+      const elev = sampleHeightKm(rx, rz);
+      const slope = sampleSlopeKm(rx, rz);
+      if (elev < LAKE_ELEV + 16 || elev > 840 || slope > 0.44) continue;
+      // Avoid river beds
+      const dw = closestOnPolyline(rx, rz, riverPolylines.west).dist;
+      const de = closestOnPolyline(rx, rz, riverPolylines.east).dist;
+      const dm = closestOnPolyline(rx, rz, riverPolylines.merged).dist;
+      if (dw < 0.14 || de < 0.14 || dm < 0.18) continue;
+
+      const s = 0.55 + hash2(i, 53.1) * 0.65;
+      const rot = hash2(i, 29.4) * Math.PI * 2;
+      candidates.push({ xKm: rx, zKm: rz, rawElev: elev, scale: s, rot });
+    }
+    treeData = candidates;
+
+    const coneGeo = new THREE.ConeGeometry(0.32, 1.05, 6);
+    coneGeo.translate(0, 0.55, 0);
+    const coneMat = new THREE.MeshLambertMaterial({ color: 0x3b5e36 });
+    treeInstanced = new THREE.InstancedMesh(coneGeo, coneMat, treeData.length);
+    const color = new THREE.Color();
+    for (let i = 0; i < treeData.length; i++) {
+      const shade = 0.78 + hash2(i, 8.2) * 0.42;
+      color.setRGB(0.18 * shade, 0.34 * shade, 0.18 * shade);
+      treeInstanced.setColorAt(i, color);
+    }
+    treeInstanced.instanceColor.needsUpdate = true;
+    scene.add(treeInstanced);
+    updateTreeTransforms();
+  }
+
+  function updateTreeTransforms() {
+    if (!treeInstanced) return;
+    treeInstanced.visible = state.toggles.trees;
+    if (!state.toggles.trees) return;
+
+    const dummy = new THREE.Object3D();
+    const scaleY = ELEV_TO_WORLD * state.exag;
+    for (let i = 0; i < treeData.length; i++) {
+      const t = treeData[i];
+      if (state.cutAbove && t.rawElev > state.cutElev) {
+        dummy.scale.set(0, 0, 0);
+      } else {
+        const y = getDisplayHeightKm(t.xKm, t.zKm) * scaleY;
+        dummy.position.set(kmToWorld(t.xKm), y - 0.04, kmToWorld(t.zKm));
+        dummy.rotation.set(0, t.rot, 0);
+        dummy.scale.set(t.scale, t.scale * (0.9 + state.exag * 0.08), t.scale);
+      }
+      dummy.updateMatrix();
+      treeInstanced.setMatrixAt(i, dummy.matrix);
+    }
+    treeInstanced.instanceMatrix.needsUpdate = true;
+  }
+
+  // Chapter overlays: Cutting Plane, Sea Level Plane, Gold Ridge Line, Transect Line, Quiz Beacon
+  function buildInteractiveOverlays() {
+    // 1. Cutting plane (Ch 01)
+    const sliceGeo = new THREE.PlaneGeometry(WORLD_SIZE + 2, WORLD_SIZE + 2);
+    sliceGeo.rotateX(-Math.PI / 2);
+    const sliceMat = new THREE.MeshBasicMaterial({
+      color: 0xd8b36a, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false
+    });
+    slicePlaneMesh = new THREE.Mesh(sliceGeo, sliceMat);
+    const borderGeo = new THREE.EdgesGeometry(sliceGeo);
+    slicePlaneMesh.add(new THREE.LineSegments(borderGeo, new THREE.LineBasicMaterial({ color: 0xd8b36a, transparent: true, opacity: 0.65 })));
+    slicePlaneMesh.visible = false;
+    scene.add(slicePlaneMesh);
+
+    sliceRingLines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffd77a }));
+    sliceProjRingLines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffd77a }));
+    sliceRaysLines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xd8b36a, transparent: true, opacity: 0.35 }));
+    scene.add(sliceRingLines);
+    scene.add(sliceProjRingLines);
+    scene.add(sliceRaysLines);
+
+    // 2. Sea level plane (Ch 02)
+    const seaGeo = new THREE.PlaneGeometry(WORLD_SIZE + 6, WORLD_SIZE + 6);
+    seaGeo.rotateX(-Math.PI / 2);
+    seaLevelMesh = new THREE.Mesh(seaGeo, new THREE.MeshBasicMaterial({
+      color: 0x3a96d1, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false
+    }));
+    seaLevelMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(seaGeo), new THREE.LineBasicMaterial({
+      color: 0x56b6f0, transparent: true, opacity: 0.6
+    })));
+    seaLevelMesh.position.y = 0;
+    seaLevelMesh.visible = false;
+    scene.add(seaLevelMesh);
+
+    // 3. Gold 3D Ridge Line (Ch 05)
+    ridgeLineMesh = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({
+      color: 0xffcf6e, linewidth: 2
+    }));
+    // Thicker visible ribbon tube built dynamically
+    ridgeLineMesh = new THREE.Group();
+    scene.add(ridgeLineMesh);
+    updateRidgeLineGeometry();
+
+    // 4. Transect Group (A-B profile on 3D terrain)
+    transectGroup = new THREE.Group();
+    scene.add(transectGroup);
+
+    // 5. Quiz Pulsing Gold Beacon (Ch 09)
+    quizBeaconGroup = new THREE.Group();
+    const beamGeo = new THREE.CylinderGeometry(0.14, 0.32, 18, 16, 1, true);
+    beamGeo.translate(0, 9, 0);
+    quizBeamMesh = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({
+      color: 0xd8b36a, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false
+    }));
+    const ringGeo1 = new THREE.RingGeometry(0.7, 1.05, 32);
+    ringGeo1.rotateX(-Math.PI / 2);
+    quizRing1 = new THREE.Mesh(ringGeo1, new THREE.MeshBasicMaterial({
+      color: 0xffd670, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false
+    }));
+    quizRing2 = new THREE.Mesh(ringGeo1.clone(), new THREE.MeshBasicMaterial({
+      color: 0xd8b36a, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false
+    }));
+    quizBeaconGroup.add(quizBeamMesh, quizRing1, quizRing2);
+    quizBeaconGroup.visible = false;
+    scene.add(quizBeaconGroup);
+  }
+
+  function updateSliceVisuals() {
+    const active = state.showCutPlane;
+    slicePlaneMesh.visible = active;
+    sliceRingLines.visible = active;
+    sliceProjRingLines.visible = active && state.toggles.projBase;
+    sliceRaysLines.visible = active && state.projectRays && state.toggles.projBase;
+
+    terrainMat.uniforms.uCutActive.value = active ? 1.0 : 0.0;
+    terrainMat.uniforms.uCutAbove.value = (active && state.cutAbove) ? 1.0 : 0.0;
+    terrainMat.uniforms.uCutElev.value = state.cutElev;
+
+    if (!active) return;
+
+    const scaleY = ELEV_TO_WORLD * state.exag;
+    const ySlice = state.cutElev * scaleY;
+    slicePlaneMesh.position.y = ySlice;
+
+    // Extract single exact iso-contour at state.cutElev
+    const segsMap = extractContourLevels([state.cutElev]);
+    const segs = segsMap.get(state.cutElev) || [];
+    const ringPos = [];
+    const projPos = [];
+    const rayPos = [];
+
+    for (let i = 0; i < segs.length; i++) {
+      const s = segs[i];
+      const x0 = -HALF_WORLD + s[0] * WORLD_SIZE;
+      const z0 = -HALF_WORLD + s[1] * WORLD_SIZE;
+      const x1 = -HALF_WORLD + s[2] * WORLD_SIZE;
+      const z1 = -HALF_WORLD + s[3] * WORLD_SIZE;
+      ringPos.push(x0, ySlice + 0.14, z0, x1, ySlice + 0.14, z1);
+      projPos.push(x0, PROJ_BASE_Y + 0.12, z0, x1, PROJ_BASE_Y + 0.12, z1);
+      if (i % 7 === 0) {
+        rayPos.push(x0, ySlice + 0.1, z0, x0, PROJ_BASE_Y + 0.1, z0);
+      }
+    }
+
+    sliceRingLines.geometry.dispose();
+    sliceRingLines.geometry = new THREE.BufferGeometry();
+    sliceRingLines.geometry.setAttribute('position', new THREE.Float32BufferAttribute(ringPos, 3));
+
+    sliceProjRingLines.geometry.dispose();
+    sliceProjRingLines.geometry = new THREE.BufferGeometry();
+    sliceProjRingLines.geometry.setAttribute('position', new THREE.Float32BufferAttribute(projPos, 3));
+
+    sliceRaysLines.geometry.dispose();
+    sliceRaysLines.geometry = new THREE.BufferGeometry();
+    sliceRaysLines.geometry.setAttribute('position', new THREE.Float32BufferAttribute(rayPos, 3));
+  }
+
+  function updateRidgeLineGeometry() {
+    while (ridgeLineMesh.children.length > 0) {
+      const c = ridgeLineMesh.children.pop();
+      c.geometry.dispose();
+    }
+    ridgeLineMesh.visible = state.showRidgeLine;
+    if (!state.showRidgeLine) return;
+
+    const scaleY = ELEV_TO_WORLD * state.exag;
+    const makeRidgeTube = (ptsKm) => {
+      const curvePts = [];
+      for (let i = 0; i <= 40; i++) {
+        const t = i / 40;
+        const x = ptsKm[0][0] * (1 - t) + ptsKm[1][0] * t;
+        const z = ptsKm[0][1] * (1 - t) + ptsKm[1][1] * t;
+        const y = getDisplayHeightKm(x, z) * scaleY + 0.25;
+        curvePts.push(new THREE.Vector3(kmToWorld(x), y, kmToWorld(z)));
+      }
+      const curve = new THREE.CatmullRomCurve3(curvePts);
+      const geo = new THREE.TubeGeometry(curve, 48, 0.22, 8, false);
+      const mat = new THREE.MeshBasicMaterial({ color: 0xffcf60 });
+      ridgeLineMesh.add(new THREE.Mesh(geo, mat));
+    };
+
+    // Main South Spur Ridge from 中峰 (+0.15, -1.80) down to (+0.10, +0.55)
+    makeRidgeTube([[0.15, -1.80], [0.10, 0.55]]);
+    // West Spur Ridge from 主峰 (-2.25, -1.65) down SW to (-3.05, -0.20)
+    makeRidgeTube([[-2.25, -1.65], [-3.05, -0.20]]);
+  }
+
+  function updateTransectVisual() {
+    while (transectGroup.children.length > 0) {
+      const c = transectGroup.children.pop();
+      if (c.geometry) c.geometry.dispose();
+    }
+    if (!state.profile) return;
+
+    const scaleY = ELEV_TO_WORLD * state.exag;
+    const { a, b, los } = state.profile;
+    const pts = [];
+    const steps = 64;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const xKm = a[0] + (b[0] - a[0]) * t;
+      const zKm = a[1] + (b[1] - a[1]) * t;
+      const y = getDisplayHeightKm(xKm, zKm) * scaleY + 0.25;
+      pts.push(new THREE.Vector3(kmToWorld(xKm), y, kmToWorld(zKm)));
+    }
+
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const tube = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 72, 0.20, 8, false),
+      new THREE.MeshBasicMaterial({ color: 0xf09d51 })
+    );
+    transectGroup.add(tube);
+
+    // Pin markers A and B
+    const addPin = (km, col) => {
+      const y = getDisplayHeightKm(km[0], km[1]) * scaleY;
+      const wx = kmToWorld(km[0]);
+      const wz = kmToWorld(km[1]);
+      const pole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.12, 0.12, 4.5, 10),
+        new THREE.MeshBasicMaterial({ color: col })
+      );
+      pole.position.set(wx, y + 2.25, wz);
+      const cap = new THREE.Mesh(
+        new THREE.SphereGeometry(0.45, 14, 14),
+        new THREE.MeshBasicMaterial({ color: col })
+      );
+      cap.position.set(wx, y + 4.6, wz);
+      transectGroup.add(pole, cap);
+    };
+    addPin(a, 0x5dbb7b);
+    addPin(b, 0xd8b36a);
+
+    // Line-of-sight 3D ray if enabled
+    if (state.showLOS && los) {
+      const yA = (sampleHeightKm(a[0], a[1]) + 2) * scaleY + 0.25;
+      const yB = (sampleHeightKm(b[0], b[1]) + 2) * scaleY + 0.25;
+      const losGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(kmToWorld(a[0]), yA, kmToWorld(a[1])),
+        new THREE.Vector3(kmToWorld(b[0]), yB, kmToWorld(b[1]))
+      ]);
+      const losLine = new THREE.Line(losGeo, new THREE.LineBasicMaterial({
+        color: los.clear ? 0x5dbb7b : 0xe06154
+      }));
+      transectGroup.add(losLine);
+    }
+  }
+
+  function updateQuizBeacon() {
+    if (state.chapter !== 9 || state.quizFinished) {
+      quizBeaconGroup.visible = false;
+      return;
+    }
+    const q = QUIZ_DATA[state.quizIndex];
+    if (!q || !q.beacon) {
+      quizBeaconGroup.visible = false;
+      return;
+    }
+    quizBeaconGroup.visible = true;
+    const scaleY = ELEV_TO_WORLD * state.exag;
+    const y = getDisplayHeightKm(q.beacon[0], q.beacon[1]) * scaleY;
+    quizBeaconGroup.position.set(kmToWorld(q.beacon[0]), y + 0.15, kmToWorld(q.beacon[1]));
+  }
+
+  /* ============================================================================
+   * 6. LANDFORM FLOATING LABELS (3D -> 2D PROJECTION)
+   * ========================================================================== */
+  const labelElements = [];
+  function initLandformLabels() {
+    const layer = document.getElementById('labels-layer');
+    layer.innerHTML = '';
+    labelElements.length = 0;
+
+    LANDMARKS.forEach(lm => {
+      const el = document.createElement('div');
+      el.className = 'landform-pin';
+      el.innerHTML = `
+        <div class="pin-pill">
+          <span class="pin-name"></span>
+          <span class="pin-elev"></span>
+        </div>
+        <div class="pin-stem"></div>
+        <div class="pin-dot"></div>
+      `;
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        flyToLandmark(lm.x, lm.z, 26, 20);
+      });
+      layer.appendChild(el);
+      labelElements.push({ lm, el });
+    });
+    updateLabelTexts();
+  }
+
+  function updateLabelTexts() {
+    const isZh = state.lang === 'zh';
+    labelElements.forEach(({ lm, el }) => {
+      el.querySelector('.pin-name').textContent = isZh ? lm.zh : lm.en;
+      const elevEl = el.querySelector('.pin-elev');
+      if (lm.targetElev !== null) {
+        elevEl.textContent = `${lm.targetElev}m`;
+      } else if (lm.noteZh) {
+        elevEl.textContent = isZh ? lm.noteZh : lm.noteEn;
+      } else {
+        elevEl.textContent = '';
+      }
+    });
+  }
+
+  function projectLabels() {
+    const layer = document.getElementById('labels-layer');
+    if (!state.toggles.labels) {
+      layer.style.display = 'none';
+      return;
+    }
+    layer.style.display = 'block';
+
+    const vp = document.getElementById('viewport');
+    const w = vp.clientWidth;
+    const h = vp.clientHeight;
+    const scaleY = ELEV_TO_WORLD * state.exag;
+    const vec = new THREE.Vector3();
+
+    labelElements.forEach(({ lm, el }) => {
+      const rawElev = sampleHeightKm(lm.x, lm.z);
+      if (state.cutAbove && rawElev > state.cutElev) {
+        el.style.display = 'none';
+        return;
+      }
+      const elev = state.toggles.terrace ? getQuantizedHeight(rawElev, state.interval) : rawElev;
+      vec.set(kmToWorld(lm.x), elev * scaleY + 0.3, kmToWorld(lm.z));
+      vec.project(camera);
+
+      if (vec.z > 1 || vec.z < -1) {
+        el.style.display = 'none';
+        return;
+      }
+      const sx = (vec.x * 0.5 + 0.5) * w;
+      const sy = (-vec.y * 0.5 + 0.5) * h;
+      if (sx < -40 || sx > w + 40 || sy < -40 || sy > h + 40) {
+        el.style.display = 'none';
+        return;
+      }
+      el.style.display = 'flex';
+      // Clamp labels to stay within viewport with some margin
+      const clampX = Math.max(60, Math.min(w - 60, sx));
+      const clampY = Math.max(30, Math.min(h - 20, sy));
+      el.style.left = `${clampX.toFixed(1)}px`;
+      el.style.top = `${clampY.toFixed(1)}px`;
+    });
+  }
+
+  /* ============================================================================
+   * 7. CAMERA ANIMATION & COMPASS SYNC
+   * ========================================================================== */
+  function flyTo(posArr, targetArr, duration = 850) {
+    cameraAnim = {
+      startPos: camera.position.clone(),
+      endPos: new THREE.Vector3(posArr[0], posArr[1], posArr[2]),
+      startTarget: controls.target.clone(),
+      endTarget: new THREE.Vector3(targetArr[0], targetArr[1], targetArr[2]),
+      startTime: performance.now(),
+      duration
+    };
+  }
+
+  function flyToLandmark(xKm, zKm, dist = 30, pitch = 20) {
+    const scaleY = ELEV_TO_WORLD * state.exag;
+    const y = getDisplayHeightKm(xKm, zKm) * scaleY;
+    const wx = kmToWorld(xKm);
+    const wz = kmToWorld(zKm);
+    flyTo([wx + dist * 0.45, y + pitch, wz + dist * 0.85], [wx, y, wz], 800);
+  }
+
+  function resetCameraView() {
+    const ch = CHAPTERS[state.chapter];
+    flyTo(ch.cam.pos, ch.cam.target, 850);
+  }
+
+  function resetToNorth() {
+    // Reset compass to true North while keeping same distance and elevation
+    const dx = camera.position.x - controls.target.x;
+    const dy = camera.position.y - controls.target.y;
+    const dz = camera.position.z - controls.target.z;
+    const dist = Math.sqrt(dx * dx + dz * dz);
+    // Position camera due south looking north (azimuth 0)
+    const newPos = [controls.target.x, controls.target.y + dy, controls.target.z + dist];
+    flyTo(newPos, [controls.target.x, controls.target.y, controls.target.z], 850);
+  }
+
+  function updateCompass() {
+    const dx = camera.position.x - controls.target.x;
+    const dz = camera.position.z - controls.target.z;
+    // Azimuth: looking from +Z toward -Z (North) => dx=0, dz>0 => angle=0
+    const rad = Math.atan2(dx, dz);
+    const deg = ((rad * 180 / Math.PI) % 360 + 360) % 360;
+    const dial = document.getElementById('compass-dial');
+    dial.style.transform = `rotate(${-deg.toFixed(1)}deg)`;
+    document.getElementById('compass-deg').textContent = `N ${String(Math.round(deg)).padStart(3, '0')}°`;
+  }
+
+  /* ============================================================================
+   * 8. 2D MINIMAP & PROFILE TRANSECT ENGINE
+   * ========================================================================== */
+  let minimapDrag = null;
+
+  function renderMinimap() {
+    const canvas = document.getElementById('minimap-canvas');
+    const wrap = canvas.parentElement;
+    const size = wrap.clientWidth;
+    if (size <= 0) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== Math.round(size * dpr) || canvas.height !== Math.round(size * dpr)) {
+      canvas.width = Math.round(size * dpr);
+      canvas.height = Math.round(size * dpr);
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Background relief tint
+    ctx.fillStyle = '#0e1217';
+    ctx.fillRect(0, 0, size, size);
+
+    // Subtle elevation shading cells (64×64 quick heat underlay)
+    const stepC = 4;
+    const cellPx = (size / GRID) * stepC;
+    for (let iz = 0; iz < GRID; iz += stepC) {
+      for (let ix = 0; ix < GRID; ix += stepC) {
+        const h = heightGrid[iz * GRID + ix];
+        const t = Math.min(1, Math.max(0, (h - 35) / 1400));
+        const r = Math.round(16 + t * 44);
+        const g = Math.round(22 + t * 34);
+        const b = Math.round(24 + t * 20);
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+        ctx.fillRect((ix / (GRID - 1)) * size, (iz / (GRID - 1)) * size, cellPx + 0.6, cellPx + 0.6);
+      }
+    }
+
+    // Subtle 1 km grid
+    ctx.strokeStyle = 'rgba(232, 220, 200, 0.06)';
+    ctx.lineWidth = 0.75;
+    for (let k = 1; k < 8; k++) {
+      const p = (k / 8) * size;
+      ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, size); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(size, p); ctx.stroke();
+    }
+
+    // Water features
+    if (state.toggles.water) {
+      drawWaterOn2DCanvas(ctx, size);
+    }
+
+    // Marching Squares Contours
+    const contoursMap = getContoursForInterval(state.interval);
+    contoursMap.forEach((segs, level) => {
+      const major = isMajorLevel(level, state.interval);
+      ctx.strokeStyle = major ? 'rgba(216, 179, 106, 0.85)' : 'rgba(232, 220, 200, 0.34)';
+      ctx.lineWidth = major ? 1.3 : 0.65;
+      ctx.beginPath();
+      for (let i = 0; i < segs.length; i++) {
+        const s = segs[i];
+        ctx.moveTo(s[0] * size, s[1] * size);
+        ctx.lineTo(s[2] * size, s[3] * size);
+      }
+      ctx.stroke();
+
+      // Index contour elevation label at representative midpoint
+      if (major && segs.length > 18) {
+        const mid = segs[Math.floor(segs.length * 0.35)];
+        const lx = (mid[0] + mid[2]) * 0.5 * size;
+        const ly = (mid[1] + mid[3]) * 0.5 * size;
+        ctx.save();
+        ctx.fillStyle = 'rgba(14, 18, 23, 0.82)';
+        ctx.fillRect(lx - 11, ly - 5, 22, 10);
+        ctx.fillStyle = 'rgba(216, 179, 106, 0.92)';
+        ctx.font = 'bold 8px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(level), lx, ly);
+        ctx.restore();
+      }
+    });
+
+    // Active slice highlight on minimap (Chapter 01)
+    if (state.showCutPlane) {
+      const sMap = extractContourLevels([state.cutElev]);
+      const segs = sMap.get(state.cutElev) || [];
+      ctx.strokeStyle = '#ffd77a';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let i = 0; i < segs.length; i++) {
+        const s = segs[i];
+        ctx.moveTo(s[0] * size, s[1] * size);
+        ctx.lineTo(s[2] * size, s[3] * size);
+      }
+      ctx.stroke();
+    }
+
+    // Landmark dots
+    ctx.fillStyle = 'rgba(232, 220, 200, 0.72)';
+    ctx.font = '9px sans-serif';
+    LANDMARKS.forEach(lm => {
+      if (lm.kind === 'peak' || lm.kind === 'basin' || lm.kind === 'hill') {
+        const px = ((lm.x + HALF_KM) / SIZE_KM) * size;
+        const py = ((lm.z + HALF_KM) / SIZE_KM) * size;
+        ctx.beginPath();
+        ctx.arc(px, py, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    // Active A-B Profile line
+    const prof = minimapDrag && minimapDrag.dragging ? minimapDrag : state.profile;
+    if (prof && prof.a && prof.b) {
+      const ax = ((prof.a[0] + HALF_KM) / SIZE_KM) * size;
+      const ay = ((prof.a[1] + HALF_KM) / SIZE_KM) * size;
+      const bx = ((prof.b[0] + HALF_KM) / SIZE_KM) * size;
+      const by = ((prof.b[1] + HALF_KM) / SIZE_KM) * size;
+      ctx.strokeStyle = '#f09d51';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#5dbb7b';
+      ctx.beginPath(); ctx.arc(ax, ay, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#d8b36a';
+      ctx.beginPath(); ctx.arc(bx, by, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('A', ax + 5, ay - 4);
+      ctx.fillText('B', bx + 5, by - 4);
+    }
+
+    // Quiz beacon dot on minimap
+    if (state.chapter === 9 && !state.quizFinished && QUIZ_DATA[state.quizIndex]?.beacon) {
+      const q = QUIZ_DATA[state.quizIndex].beacon;
+      const qx = ((q[0] + HALF_KM) / SIZE_KM) * size;
+      const qy = ((q[1] + HALF_KM) / SIZE_KM) * size;
+      ctx.strokeStyle = '#ffd670';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(qx, qy, 7, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#ffd670';
+      ctx.beginPath(); ctx.arc(qx, qy, 2.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Camera look target dot
+    if (controls) {
+      const tx = worldToKm(controls.target.x);
+      const tz = worldToKm(controls.target.z);
+      if (Math.abs(tx) <= HALF_KM && Math.abs(tz) <= HALF_KM) {
+        const cx = ((tx + HALF_KM) / SIZE_KM) * size;
+        const cy = ((tz + HALF_KM) / SIZE_KM) * size;
+        ctx.strokeStyle = 'rgba(216, 179, 106, 0.55)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    // Synced hover crosshair
+    if (state.hoverKm) {
+      const hx = ((state.hoverKm[0] + HALF_KM) / SIZE_KM) * size;
+      const hy = ((state.hoverKm[1] + HALF_KM) / SIZE_KM) * size;
+      ctx.strokeStyle = 'rgba(255, 224, 140, 0.85)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(hx - 7, hy); ctx.lineTo(hx + 7, hy);
+      ctx.moveTo(hx, hy - 7); ctx.lineTo(hx, hy + 7);
+      ctx.stroke();
+    }
+  }
+
+  function updateHoverReadout(xKm, zKm) {
+    if (xKm === null) {
+      state.hoverKm = null;
+      terrainMat.uniforms.uHoverActive.value = 0.0;
+      document.getElementById('hud-coord').innerHTML = `${state.lang === 'zh' ? '坐标' : 'Coord'} <b>--</b>`;
+      document.getElementById('hud-elev').innerHTML = `${state.lang === 'zh' ? '海拔' : 'Elev'} <b>--</b>`;
+      document.getElementById('hud-slope').innerHTML = `${state.lang === 'zh' ? '坡度' : 'Slope'} <b>--</b>`;
+      renderMinimap();
+      return;
+    }
+    state.hoverKm = [xKm, zKm];
+    const elev = sampleHeightKm(xKm, zKm);
+    const slopeDeg = Math.atan(sampleSlopeKm(xKm, zKm)) * 180 / Math.PI;
+    terrainMat.uniforms.uHoverActive.value = 1.0;
+    terrainMat.uniforms.uHoverXZ.value.set(kmToWorld(xKm), kmToWorld(zKm));
+
+    document.getElementById('hud-coord').innerHTML = `${state.lang === 'zh' ? '坐标' : 'Pos'} <b>(${xKm.toFixed(2)}, ${zKm.toFixed(2)}) km</b>`;
+    document.getElementById('hud-elev').innerHTML = `${state.lang === 'zh' ? '海拔' : 'Elev'} <b>${Math.round(elev)} m</b>`;
+    document.getElementById('hud-slope').innerHTML = `${state.lang === 'zh' ? '坡度' : 'Slope'} <b>${slopeDeg.toFixed(1)}°</b>`;
+    renderMinimap();
+  }
+
+  function computeAndShowProfile(aKm, bKm, customTitle) {
+    const dx = bKm[0] - aKm[0];
+    const dz = bKm[1] - aKm[1];
+    const distKm = Math.hypot(dx, dz);
+    if (distKm < 0.12) return;
+
+    const N = 160;
+    const samples = [];
+    let minH = Infinity, maxH = -Infinity;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      const x = aKm[0] + dx * t;
+      const z = aKm[1] + dz * t;
+      const h = sampleHeightKm(x, z);
+      const inBasinLake = x < 0 && z > 0.6 && h < LAKE_ELEV;
+      samples.push({ t, d: t * distKm, h, inLake: inBasinLake });
+      if (h < minH) minH = h;
+      if (h > maxH) maxH = h;
+    }
+
+    // Contour intersection dots along profile
+    const crossings = [];
+    const interval = state.interval;
+    for (let i = 0; i < N; i++) {
+      const p0 = samples[i];
+      const p1 = samples[i + 1];
+      const lo = Math.min(p0.h, p1.h);
+      const hi = Math.max(p0.h, p1.h);
+      const startLvl = Math.ceil(lo / interval) * interval;
+      for (let lvl = startLvl; lvl <= hi; lvl += interval) {
+        if (Math.abs(p1.h - p0.h) < 1e-4) continue;
+        const frac = (lvl - p0.h) / (p1.h - p0.h);
+        if (frac >= 0 && frac <= 1) {
+          crossings.push({ d: p0.d + (p1.d - p0.d) * frac, h: lvl, t: p0.t + (p1.t - p0.t) * frac });
+        }
+      }
+    }
+
+    // Intervisibility / Line of Sight (observer +2m at A to target +2m at B)
+    const hA = samples[0].h + 2.0;
+    const hB = samples[N].h + 2.0;
+    let clear = true;
+    let blockSample = null;
+    let maxExceed = 0;
+    for (let i = 2; i < N - 1; i++) {
+      const s = samples[i];
+      const losH = hA + (hB - hA) * s.t;
+      if (s.h > losH) {
+        clear = false;
+        if (s.h - losH > maxExceed) {
+          maxExceed = s.h - losH;
+          blockSample = { d: s.d, h: s.h, losH, t: s.t };
+        }
+      }
+    }
+
+    state.profile = {
+      a: [...aKm],
+      b: [...bKm],
+      title: customTitle || (state.lang === 'zh' ? '自定义地形剖面 A — B' : 'Custom Profile A — B'),
+      distKm,
+      minH,
+      maxH,
+      samples,
+      crossings,
+      los: { clear, hA, hB, blockSample }
+    };
+
+    const drawer = document.getElementById('profile-drawer');
+    drawer.classList.add('open');
+    document.getElementById('profile-title').textContent = state.profile.title;
+    document.getElementById('profile-stats').innerHTML = `
+      <span>${state.lang === 'zh' ? '距离' : 'Dist'} <b>${distKm.toFixed(2)} km</b></span>
+      <span>${state.lang === 'zh' ? '最高' : 'Max'} <b>${Math.round(maxH)} m</b></span>
+      <span>${state.lang === 'zh' ? '最低' : 'Min'} <b>${Math.round(minH)} m</b></span>
+      <span>ΔH <b>${Math.round(maxH - minH)} m</b></span>
+    `;
+    const badge = document.getElementById('los-badge');
+    badge.className = 'los-badge ' + (clear ? 'clear' : 'blocked');
+    badge.textContent = clear
+      ? (state.lang === 'zh' ? '通视良好 ✓' : 'Clear LOS ✓')
+      : (state.lang === 'zh' ? '视线受阻 ✕' : 'Blocked LOS ✕');
+
+    updateTransectVisual();
+    renderMinimap();
+    renderProfileChart();
+  }
+
+  function renderProfileChart() {
+    if (!state.profile) return;
+    const canvas = document.getElementById('profile-canvas');
+    const wrap = canvas.parentElement;
+    const w = wrap.clientWidth - 16;
+    const h = wrap.clientHeight - 10;
+    if (w <= 40 || h <= 40) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const padL = 44, padR = 18, padT = 14, padB = 24;
+    const cw = w - padL - padR;
+    const ch = h - padT - padB;
+    const { distKm, samples, crossings, los, minH, maxH } = state.profile;
+    const yMin = Math.max(0, Math.floor((minH - 60) / 100) * 100);
+    const yMax = Math.ceil((maxH + 80) / 100) * 100;
+
+    const toX = (d) => padL + (d / distKm) * cw;
+    const toY = (elev) => padT + ch - ((elev - yMin) / Math.max(100, yMax - yMin)) * ch;
+
+    // Horizontal grid lines & Y axis labels
+    ctx.font = '10px monospace';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    const yStep = (yMax - yMin) > 800 ? 300 : 200;
+    for (let elev = Math.ceil(yMin / yStep) * yStep; elev <= yMax; elev += yStep) {
+      const py = toY(elev);
+      ctx.strokeStyle = 'rgba(232, 220, 200, 0.09)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(w - padR, py); ctx.stroke();
+      ctx.fillStyle = '#8a8d94';
+      ctx.fillText(`${elev}m`, padL - 6, py);
+    }
+
+    // Water fill if crossing SW lake
+    const hasLake = samples.some(s => s.inLake);
+    if (hasLake && state.toggles.water) {
+      const yLake = toY(LAKE_ELEV);
+      ctx.fillStyle = 'rgba(58, 150, 209, 0.35)';
+      samples.forEach((s, i) => {
+        if (s.inLake && i < samples.length - 1) {
+          const x0 = toX(s.d);
+          const x1 = toX(samples[i + 1].d);
+          const yBot = toY(s.h);
+          if (yBot > yLake) ctx.fillRect(x0, yLake, x1 - x0 + 1, yBot - yLake);
+        }
+      });
+    }
+
+    // Terrain filled silhouette
+    const grad = ctx.createLinearGradient(0, padT, 0, padT + ch);
+    grad.addColorStop(0, 'rgba(216, 179, 106, 0.44)');
+    grad.addColorStop(1, 'rgba(40, 44, 52, 0.35)');
+    ctx.beginPath();
+    ctx.moveTo(toX(0), padT + ch);
+    samples.forEach(s => ctx.lineTo(toX(s.d), toY(s.h)));
+    ctx.lineTo(toX(distKm), padT + ch);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Terrain curve stroke
+    ctx.strokeStyle = '#e8dcc8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    samples.forEach((s, i) => {
+      const px = toX(s.d), py = toY(s.h);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+
+    // Gold dots at contour intersections
+    ctx.fillStyle = '#d8b36a';
+    crossings.forEach(c => {
+      ctx.beginPath();
+      ctx.arc(toX(c.d), toY(c.h), 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Intervisibility Line of Sight
+    if (state.showLOS && los) {
+      ctx.save();
+      ctx.strokeStyle = los.clear ? '#5dbb7b' : '#e06154';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(toX(0), toY(los.hA));
+      ctx.lineTo(toX(distKm), toY(los.hB));
+      ctx.stroke();
+      ctx.restore();
+
+      if (!los.clear && los.blockSample) {
+        const bx = toX(los.blockSample.d);
+        const by = toY(los.blockSample.losH);
+        ctx.fillStyle = '#e06154';
+        ctx.beginPath(); ctx.arc(bx, by, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffd3ce';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(state.lang === 'zh' ? '遮挡点' : 'Blocked', bx, by - 10);
+      }
+    }
+
+    // Distance axis labels
+    ctx.fillStyle = '#8a8d94';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.font = '10px monospace';
+    const dTicks = 4;
+    for (let k = 0; k <= dTicks; k++) {
+      const d = (k / dTicks) * distKm;
+      ctx.fillText(`${d.toFixed(1)}km`, toX(d), padT + ch + 6);
+    }
+    // A & B labels
+    ctx.fillStyle = '#5dbb7b'; ctx.textAlign = 'left'; ctx.fillText('A', padL + 2, padT);
+    ctx.fillStyle = '#d8b36a'; ctx.textAlign = 'right'; ctx.fillText('B', w - padR - 2, padT);
+
+    // Interactive Hover Crosshair on Profile Chart
+    if (state.profileHoverT !== null) {
+      const idxF = Math.max(0, Math.min(samples.length - 1, state.profileHoverT * (samples.length - 1)));
+      const i0 = Math.floor(idxF);
+      const i1 = Math.min(samples.length - 1, i0 + 1);
+      const frac = idxF - i0;
+      const curD = samples[i0].d * (1 - frac) + samples[i1].d * frac;
+      const curH = samples[i0].h * (1 - frac) + samples[i1].h * frac;
+      const px = toX(curD);
+      const py = toY(curH);
+
+      ctx.strokeStyle = 'rgba(255, 224, 140, 0.6)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, padT + ch); ctx.stroke();
+
+      ctx.fillStyle = '#ffd77a';
+      ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill();
+
+      const lbl = `${curD.toFixed(2)}km · ${Math.round(curH)}m`;
+      const tx = Math.min(w - padR - 50, Math.max(padL + 50, px));
+      ctx.fillStyle = 'rgba(18, 21, 26, 0.9)';
+      ctx.fillRect(tx - 46, padT + 2, 92, 16);
+      ctx.fillStyle = '#ffd77a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(lbl, tx, padT + 10);
+    }
+  }
+
+  function closeProfileDrawer() {
+    state.profile = null;
+    document.getElementById('profile-drawer').classList.remove('open');
+    updateTransectVisual();
+    renderMinimap();
+  }
+
+  /* ============================================================================
+   * 9. 10 CHAPTERS CURRICULUM & QUIZ DATA
+   * ========================================================================== */
+  const QUIZ_DATA = [
+    {
+      beacon: [-2.25, -1.65],
+      cam: { pos: [-16, 36, 16], target: [-22.5, 18, -16.5] },
+      qZh: '1. 观察金色信标所在位置：等高线呈闭合状，数值由四周向中心递增，最高海拔达 1432m。该地形部位是？',
+      qEn: '1. Look at the gold beacon: closed contours increase inward to 1432m. What landform is this?',
+      optsZh: ['盆地（洼地）', '山峰（山顶）', '鞍部', '陡崖'],
+      optsEn: ['Basin', 'Summit / Peak', 'Saddle', 'Cliff'],
+      correct: 1,
+      expZh: '解析：等高线闭合且中心数值高于四周（内高外低），代表山峰（山顶）。此处为本区主峰（1432m）。',
+      expEn: 'Closed contours with higher elevations inside than outside indicate a Mountain Peak (1432m).'
+    },
+    {
+      beacon: [-1.75, 2.05],
+      cam: { pos: [-14, 28, 46], target: [-17.5, 2, 20.5] },
+      qZh: '2. 信标位于西南部水域附近，四周等高线数值高、中间海拔低（最低 35m 并汇水成湖），该地形部位是？',
+      qEn: '2. In the SW area, contours surround a low depression (35m min) holding a lake. What is this landform?',
+      optsZh: ['山谷', '山脊', '盆地', '孤丘'],
+      optsEn: ['Valley', 'Ridge', 'Basin', 'Isolated Hill'],
+      correct: 2,
+      expZh: '解析：等高线闭合且中心数值低于四周（内低外高），为盆地地形，低洼处易积水形成湖泊。',
+      expEn: 'Closed contours with lower elevation in the center ("low inside, high outside") form a Basin.'
+    },
+    {
+      beacon: [0.12, -0.45],
+      cam: { pos: [16, 26, 24], target: [1.2, 8, -4.5] },
+      qZh: '3. 观察金色信标处等高线向南侧（海拔较低处）凸出。根据“凸低为脊，凸高为谷”口诀，此处是？',
+      qEn: '3. Contours at the beacon bulge south toward lower elevations. Which landform is this?',
+      optsZh: ['山脊（分水岭）', '山谷（集水线）', '陡崖', '盆地'],
+      optsEn: ['Ridge (Watershed)', 'Valley', 'Cliff', 'Basin'],
+      correct: 0,
+      expZh: '解析：等高线弯曲部分向海拔低处凸出（凸低为脊），说明中间地势比两侧高，是山脊（分水岭）。',
+      expEn: 'Contours bulging toward lower values indicate higher ground along the centerline: a Ridge.'
+    },
+    {
+      beacon: [-0.90, 0.10],
+      cam: { pos: [-2, 24, 24], target: [-9, 6, 1] },
+      qZh: '4. 此处等高线向北侧（海拔较高处）凸出，且有蓝色河流顺势向南流淌。该地形部位是？',
+      qEn: '4. Here contours bend north toward higher elevation and a river flows southward. What is this?',
+      optsZh: ['山脊', '鞍部', '山谷', '山顶'],
+      optsEn: ['Ridge', 'Saddle', 'Valley', 'Summit'],
+      correct: 2,
+      expZh: '解析：等高线向高处凸出（凸高为谷），中间低两侧高，利于径流汇集，常发育河流。',
+      expEn: 'Contours curving toward higher values form a Valley where streams naturally collect.'
+    },
+    {
+      beacon: [-1.05, -1.72],
+      cam: { pos: [-10, 26, 6], target: [-10.5, 11, -17.2] },
+      qZh: '5. 信标位于主峰（1432m）与中峰（1057m）之间地势相对较低平的马鞍形部位（747m），它是？',
+      qEn: '5. Positioned at 747m between Main Peak (1432m) and Central Peak (1057m), what is this pass?',
+      optsZh: ['陡崖', '鞍部', '盆地', '山谷'],
+      optsEn: ['Cliff', 'Saddle', 'Basin', 'Valley'],
+      correct: 1,
+      expZh: '解析：位于两座相邻山峰之间呈马鞍状的部位称为鞍部，是翻越山脉修路或登山的理想通道。',
+      expEn: 'A low pass between two adjacent mountain summits is a Saddle.'
+    },
+    {
+      beacon: [2.52, -0.56],
+      cam: { pos: [44, 24, 18], target: [25.2, 10, -5.6] },
+      qZh: '6. 信标处约有 n = 4 条等高线（按等高距 d = 100m）高度密集/重合，该部位是陡崖。其相对高差 ΔH 范围约为？',
+      qEn: '6. About n = 4 contours (d = 100m) converge tightly at this Cliff. What is its drop range ΔH?',
+      optsZh: ['100m ≤ ΔH < 300m', '200m ≤ ΔH < 400m', '300m ≤ ΔH < 500m', '400m ≤ ΔH < 600m'],
+      optsEn: ['100m ≤ ΔH < 300m', '200m ≤ ΔH < 400m', '300m ≤ ΔH < 500m', '400m ≤ ΔH < 600m'],
+      correct: 2,
+      expZh: '解析：代入陡崖相对高差公式 (n-1)·d ≤ ΔH < (n+1)·d，当 n=4、d=100m 时，(4-1)×100 ≤ ΔH < (4+1)×100，即 300m ≤ ΔH < 500m（本崖实测约 424m）。',
+      expEn: 'Formula (n-1)·d ≤ ΔH < (n+1)·d gives 300m ≤ ΔH < 500m (actual scarp drop is ~424m).'
+    },
+    {
+      beacon: [1.80, 2.05],
+      cam: { pos: [26, 22, 42], target: [18, 6, 20.5] },
+      qZh: '7. 已知南部孤丘（信标处）海拔为 448m，北部主峰海拔为 1432m，两地的相对高度是多少？',
+      qEn: '7. If this Isolated Hill is 448m and Main Peak is 1432m, what is their relative height?',
+      optsZh: ['1880 m', '984 m', '1057 m', '820 m'],
+      optsEn: ['1880 m', '984 m', '1057 m', '820 m'],
+      correct: 1,
+      expZh: '解析：相对高度 = 海拔高 − 海拔低 = 1432 − 448 = 984 m。',
+      expEn: 'Relative Height = Higher Elevation − Lower Elevation = 1432 − 448 = 984 m.'
+    },
+    {
+      beacon: [0.40, 1.40],
+      cam: { pos: [18, 34, 48], target: [4, 4, 14] },
+      qZh: '8. 在同一幅等高距相同的地形图上，想要选择一条省力、坡度最缓的登山路线，应优先沿等高线什么特征的区域行进？',
+      qEn: '8. On a map with uniform contour interval, which area offers the gentlest, easiest hiking slope?',
+      optsZh: ['等高线密集处', '等高线稀疏处', '等高线重合处', '等高线完全闭合的中心'],
+      optsEn: ['Dense contours', 'Sparse contours', 'Overlapping contours', 'Closed peak center'],
+      correct: 1,
+      expZh: '解析：记忆口诀“密陡·疏缓”。等高距相同，等高线越稀疏表示水平距离越长、坡度越缓，攀登更省力。',
+      expEn: '"Dense = steep, Sparse = gentle." Wider contour spacing means a gentler climb.'
+    }
+  ];
+
+  const CHAPTERS = [
+    {
+      num: '00',
+      zh: '认识等高线地形图',
+      en: 'Overview',
+      cam: { pos: [52, 46, 68], target: [0, 6, 0] },
+      onEnter() {
+        state.showCutPlane = false;
+        state.cutAbove = false;
+        state.showSeaLevel = false;
+        state.showRidgeLine = false;
+        updateSliceVisuals();
+        seaLevelMesh.visible = false;
+        updateRidgeLineGeometry();
+      }
+    },
+    {
+      num: '01',
+      zh: '等高线的形成',
+      en: 'How Contours Form',
+      cam: { pos: [48, 36, 56], target: [-6, 8, -4] },
+      onEnter() {
+        state.showCutPlane = true;
+        state.showSeaLevel = false;
+        state.showRidgeLine = false;
+        updateSliceVisuals();
+        seaLevelMesh.visible = false;
+        updateRidgeLineGeometry();
+      }
+    },
+    {
+      num: '02',
+      zh: '海拔与相对高度',
+      en: 'Elevation & Relief',
+      cam: { pos: [46, 32, 62], target: [-4, 8, -4] },
+      onEnter() {
+        state.showCutPlane = false;
+        state.cutAbove = false;
+        state.showSeaLevel = true;
+        state.showRidgeLine = false;
+        updateSliceVisuals();
+        seaLevelMesh.visible = true;
+        updateRidgeLineGeometry();
+      }
+    },
+    {
+      num: '03',
+      zh: '等高距与坡度',
+      en: 'Interval & Slope',
+      cam: { pos: [54, 42, 54], target: [4, 7, -4] },
+      onEnter() {
+        state.showCutPlane = false;
+        state.cutAbove = false;
+        state.showSeaLevel = false;
+        state.showRidgeLine = false;
+        setSurfaceMode('slope');
+        updateSliceVisuals();
+        seaLevelMesh.visible = false;
+        updateRidgeLineGeometry();
+      }
+    },
+    {
+      num: '04',
+      zh: '山顶与盆地',
+      en: 'Summit & Basin',
+      cam: { pos: [-38, 42, 60], target: [-15, 7, 4] },
+      onEnter() {
+        state.showCutPlane = false;
+        state.cutAbove = false;
+        state.showSeaLevel = false;
+        state.showRidgeLine = false;
+        if (state.surfaceMode === 'slope') setSurfaceMode('realistic');
+        updateSliceVisuals();
+        seaLevelMesh.visible = false;
+        updateRidgeLineGeometry();
+      }
+    },
+    {
+      num: '05',
+      zh: '山脊与山谷',
+      en: 'Ridge & Valley',
+      cam: { pos: [14, 40, 44], target: [-2, 8, -4] },
+      onEnter() {
+        state.showCutPlane = false;
+        state.cutAbove = false;
+        state.showSeaLevel = false;
+        state.showRidgeLine = true;
+        if (state.surfaceMode === 'slope') setSurfaceMode('realistic');
+        updateSliceVisuals();
+        seaLevelMesh.visible = false;
+        updateRidgeLineGeometry();
+      }
+    },
+    {
+      num: '06',
+      zh: '鞍部',
+      en: 'Saddle',
+      cam: { pos: [-8, 32, 24], target: [-10.5, 11, -17.2] },
+      onEnter() {
+        state.showCutPlane = false;
+        state.cutAbove = false;
+        state.showSeaLevel = false;
+        state.showRidgeLine = false;
+        updateSliceVisuals();
+        seaLevelMesh.visible = false;
+        updateRidgeLineGeometry();
+      }
+    },
+    {
+      num: '07',
+      zh: '陡崖',
+      en: 'Cliff',
+      cam: { pos: [48, 26, 22], target: [25.2, 10, -5.6] },
+      onEnter() {
+        state.showCutPlane = false;
+        state.cutAbove = false;
+        state.showSeaLevel = false;
+        state.showRidgeLine = false;
+        updateSliceVisuals();
+        seaLevelMesh.visible = false;
+        updateRidgeLineGeometry();
+      }
+    },
+    {
+      num: '08',
+      zh: '地形剖面图',
+      en: 'Topographic Profile',
+      cam: { pos: [46, 52, 62], target: [0, 5, 4] },
+      onEnter() {
+        state.showCutPlane = false;
+        state.cutAbove = false;
+        state.showSeaLevel = false;
+        state.showRidgeLine = false;
+        updateSliceVisuals();
+        seaLevelMesh.visible = false;
+        updateRidgeLineGeometry();
+        if (!state.profile) {
+          const p = PRESET_PROFILES.two_valleys;
+          computeAndShowProfile(p.a, p.b, state.lang === 'zh' ? p.zh : p.en);
+        }
+      }
+    },
+    {
+      num: '09',
+      zh: '随堂检测',
+      en: 'Quiz',
+      cam: { pos: [-16, 36, 16], target: [-22.5, 18, -16.5] },
+      onEnter() {
+        state.showCutPlane = false;
+        state.cutAbove = false;
+        state.showSeaLevel = false;
+        state.showRidgeLine = false;
+        updateSliceVisuals();
+        seaLevelMesh.visible = false;
+        updateRidgeLineGeometry();
+        // Hide landform labels during quiz to avoid giving away answers
+        if (state.toggles.labels) {
+          state.toggles.labels = false;
+          document.querySelectorAll('#view-toggles .tog-btn').forEach(b => {
+            b.classList.toggle('active', state.toggles[b.dataset.key]);
+          });
+        }
+        updateQuizBeacon();
+        if (!state.quizFinished && QUIZ_DATA[state.quizIndex]?.cam) {
+          const c = QUIZ_DATA[state.quizIndex].cam;
+          flyTo(c.pos, c.target, 750);
+        }
+      }
+    }
+  ];
+
+  function renderLesson() {
+    const ch = CHAPTERS[state.chapter];
+    const isZh = state.lang === 'zh';
+    document.getElementById('lesson-kicker').textContent = `SECTION ${ch.num} · ${ch.en.toUpperCase()}`;
+    document.getElementById('lesson-title').textContent = isZh ? ch.zh : ch.en;
+
+    const overlayKicker = document.getElementById('overlay-kicker');
+    const overlayTitle = document.getElementById('overlay-title');
+    const overlaySub = document.getElementById('overlay-sub');
+    overlayKicker.textContent = `CHAPTER ${ch.num} · SCALE 1:50,000`;
+    overlayTitle.textContent = isZh ? ch.zh : ch.en;
+    overlaySub.textContent = isZh
+      ? `${ch.en} · 8 km × 8 km 合成山地教学模型`
+      : `${ch.zh} · 8 km × 8 km Synthetic Terrain Block`;
+
+    const body = document.getElementById('lesson-body');
+
+    if (state.chapter === 0) {
+      body.innerHTML = isZh ? `
+        <p>欢迎进入 <b>CONTOUR·3D 等高线地形三维教学实验室</b>。眼前是一块按 <b>1:50,000</b> 比例尺构建的 <b>8 km × 8 km</b> 合成山地模型，下方同步悬浮着它的二维等高线投影底图。</p>
+        <p>模型完整包含七种典型基本地貌：北部东西向山脉上的<b>主峰（1432m）</b>、<b>中峰（1057m）</b>与<b>东峰（1268m）</b>，其间夹有两个<b>鞍部（747m / 798m）</b>；东峰东南侧发育有约 <b>424m</b> 落差的<b>陡崖</b>；两条河流自鞍部南侧<b>山谷</b>发源并汇流注入西南<b>盆地湖泊（最低35m）</b>；东南部矗立着一座<b>孤丘（448m）</b>。</p>
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-label">区域范围</div><div class="kpi-val">8 × 8 km</div><div class="kpi-sub">比例尺 1:50,000</div></div>
+          <div class="kpi-card"><div class="kpi-label">海拔跨度</div><div class="kpi-val">35–1432 m</div><div class="kpi-sub">相对高差 1397 m</div></div>
+        </div>
+        <div class="lesson-actions">
+          <button class="action-btn ${state.toggles.autoRotate ? 'active' : ''}" id="act-orbit">环绕观察</button>
+          <button class="action-btn primary" id="act-start">进入第一节 →</button>
+        </div>
+      ` : `
+        <p>Welcome to <b>CONTOUR·3D</b>, a <b>1:50,000</b> synthetic <b>8 km × 8 km</b> terrain model paired with a floating 2D contour projection base below.</p>
+        <p>It integrates seven classic landforms: three northern peaks (<b>1432m, 1057m, 1268m</b>), two saddles (<b>747m, 798m</b>), a <b>424m</b> SE fault cliff, twin south-flowing valleys merging into a SW basin lake (<b>35m</b> min), and a southern isolated hill (<b>448m</b>).</p>
+        <div class="lesson-actions">
+          <button class="action-btn ${state.toggles.autoRotate ? 'active' : ''}" id="act-orbit">Orbit View</button>
+          <button class="action-btn primary" id="act-start">Start Chapter 01 →</button>
+        </div>
+      `;
+      body.querySelector('#act-orbit').onclick = () => toggleSetting('autoRotate');
+      body.querySelector('#act-start').onclick = () => goToChapter(1);
+    }
+
+    else if (state.chapter === 1) {
+      body.innerHTML = `
+        <p>${isZh
+          ? '<b>等高线</b>是把地面海拔高度相同的相邻各点连接而成的闭合曲线。想像用一个水平面（<b>等高面</b>）横切山体，交线垂直投影到平面上就得到等高线。'
+          : 'A <b>contour line</b> connects points of equal elevation formed where a horizontal cutting plane intersects terrain and projects vertically onto a flat map.'}</p>
+        <div class="lesson-slider-box">
+          <div class="slider-head">
+            <span>${isZh ? '等高面海拔' : 'Cutting Plane Elevation'}</span>
+            <span class="slider-val" id="cut-elev-lbl">${state.cutElev} m</span>
+          </div>
+          <input id="slider-cut" type="range" min="0" max="950" step="10" value="${state.cutElev}" />
+        </div>
+        <div class="lesson-actions">
+          <button class="action-btn ${state.sweeping ? 'active' : 'primary'}" id="act-sweep">${isZh ? (state.sweeping ? '暂停扫描' : '扫描切面') : 'Sweep Plane'}</button>
+          <button class="action-btn ${state.projectRays ? 'active' : ''}" id="act-proj">${isZh ? '投影到平面' : 'Project Rays'}</button>
+          <button class="action-btn ${state.toggles.terrace ? 'active' : ''}" id="act-terrace">${isZh ? '阶梯模型' : 'Terrace Model'}</button>
+          <button class="action-btn ${state.cutAbove ? 'active' : ''}" id="act-cut-above">${isZh ? '切除上方' : 'Slice Top'}</button>
+        </div>
+        <ul class="prop-list">
+          <li><b>${isZh ? '1. 同线等高：' : '1. Equal Elevation:'}</b> ${isZh ? '同一条等高线上各点海拔均相等。' : 'Every point along one contour shares the same elevation.'}</li>
+          <li><b>${isZh ? '2. 等高距一致：' : '2. Uniform Interval:'}</b> ${isZh ? '同一幅图中相邻两条等高线高差（d）相同。' : 'Adjacent contour lines keep a constant vertical spacing d.'}</li>
+          <li><b>${isZh ? '3. 闭合曲线：' : '3. Closed Loops:'}</b> ${isZh ? '所有等高线理论上均为闭合曲线（图边未闭是受图幅所限）。' : 'All contour lines form closed loops (clipped only at map borders).'}</li>
+          <li><b>${isZh ? '4. 一般不相交：' : '4. Non-intersecting:'}</b> ${isZh ? '正常山坡等高线永不相交，仅在陡崖处重合或重叠。' : 'Contours never cross except overlapping at vertical cliffs.'}</li>
+        </ul>
+      `;
+      const cutSlider = body.querySelector('#slider-cut');
+      cutSlider.oninput = (e) => {
+        state.sweeping = false;
+        state.cutElev = Number(e.target.value);
+        body.querySelector('#cut-elev-lbl').textContent = `${state.cutElev} m`;
+        updateSliceVisuals();
+        if (state.cutAbove) { updateSideWallsVertices(); updateContourLines3D(); updateWaterElevations(); updateTreeTransforms(); }
+        renderMinimap();
+      };
+      body.querySelector('#act-sweep').onclick = () => {
+        state.sweeping = !state.sweeping;
+        renderLesson();
+      };
+      body.querySelector('#act-proj').onclick = () => {
+        state.projectRays = !state.projectRays;
+        if (state.projectRays && !state.toggles.projBase) toggleSetting('projBase');
+        updateSliceVisuals();
+        renderLesson();
+      };
+      body.querySelector('#act-terrace').onclick = () => {
+        toggleSetting('terrace');
+        renderLesson();
+      };
+      body.querySelector('#act-cut-above').onclick = () => {
+        state.cutAbove = !state.cutAbove;
+        updateSliceVisuals();
+        updateSideWallsVertices();
+        updateContourLines3D();
+        updateWaterElevations();
+        updateTreeTransforms();
+        renderLesson();
+      };
+    }
+
+    else if (state.chapter === 2) {
+      body.innerHTML = `
+        <p>${isZh
+          ? '<b>海拔（绝对高度）</b>是某地点高出海平面的垂直距离；<b>相对高度</b>则是两个地点之间的海拔高差。'
+          : '<b>Absolute Elevation</b> is height above mean sea level (0 m). <b>Relative Height</b> is the elevation difference between two points.'}</p>
+        <div class="formula-card">
+          <div class="formula-expr">${isZh ? '相对高度 = 海拔高 − 海拔低' : 'Relative Height = Elev(high) − Elev(low)'}</div>
+          <div class="formula-note">${isZh ? '例：主峰（1432m）相对西南盆底（35m）高出 1397m；相对中峰（1057m）高出 375m。' : 'Example: Main Peak (1432m) − Basin Floor (35m) = 1397 m relief.'}</div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-label">${isZh ? '主峰海拔' : 'Main Peak'}</div><div class="kpi-val">1432 m</div><div class="kpi-sub">${isZh ? '全区最高点' : 'Highest Summit'}</div></div>
+          <div class="kpi-card"><div class="kpi-label">${isZh ? '东峰海拔' : 'East Peak'}</div><div class="kpi-val">1268 m</div><div class="kpi-sub">${isZh ? '与主峰差 164 m' : 'Diff 164 m'}</div></div>
+          <div class="kpi-card"><div class="kpi-label">${isZh ? '中峰 / 孤丘' : 'Mid / Hill'}</div><div class="kpi-val">1057 / 448 m</div><div class="kpi-sub">${isZh ? '相对高差 609 m' : 'Diff 609 m'}</div></div>
+          <div class="kpi-card"><div class="kpi-label">${isZh ? '盆底最低' : 'Basin Min'}</div><div class="kpi-val">35 m</div><div class="kpi-sub">${isZh ? '湖面海拔 92 m' : 'Lake Level 92 m'}</div></div>
+        </div>
+        <div class="lesson-actions">
+          <button class="action-btn ${state.showSeaLevel ? 'active' : 'primary'}" id="act-sea">${isZh ? '显示海平面 (0 m)' : 'Toggle Sea Level (0 m)'}</button>
+          <button class="action-btn" id="act-fly-main">${isZh ? '看主峰' : 'Main Peak'}</button>
+          <button class="action-btn" id="act-fly-basin">${isZh ? '看盆地' : 'Basin'}</button>
+        </div>
+      `;
+      body.querySelector('#act-sea').onclick = () => {
+        state.showSeaLevel = !state.showSeaLevel;
+        seaLevelMesh.visible = state.showSeaLevel;
+        renderLesson();
+      };
+      body.querySelector('#act-fly-main').onclick = () => flyToLandmark(-2.25, -1.65, 28, 22);
+      body.querySelector('#act-fly-basin').onclick = () => flyToLandmark(-1.75, 2.05, 30, 22);
+    }
+
+    else if (state.chapter === 3) {
+      body.innerHTML = `
+        <div class="mnemonic-box">
+          <div class="mnemonic-text">${isZh ? '密陡 · 疏缓' : 'Dense = Steep · Sparse = Gentle'}</div>
+          <div class="mnemonic-sub">${isZh ? '等高距相同时，等高线越密集坡度越陡，越稀疏坡度越缓' : 'With uniform interval, closer lines mean steeper slopes'}</div>
+        </div>
+        <p>${isZh
+          ? '本节已为您开启<b>坡度着色</b>（蓝绿为缓坡，橙红为陡坡）。尝试切换右侧的<b>等高距（50m / 100m / 200m）</b>，体会等高线疏密随等高距变化的视觉规律——注意山体实际坡度本身并未改变！'
+          : '<b>Slope heatmap</b> is active (cool teal = flat, orange/crimson = steep). Switch intervals (50m/100m/200m) to see contour spacing change while true terrain slope remains unchanged.'}</p>
+        <div class="lesson-actions">
+          <button class="action-btn ${state.surfaceMode === 'slope' ? 'active' : ''}" id="act-slope">${isZh ? '坡度着色' : 'Slope Coloring'}</button>
+          <button class="action-btn primary" id="act-steep">${isZh ? '看最陡处' : 'Steepest Face'}</button>
+          <button class="action-btn" id="act-gentle">${isZh ? '看缓坡' : 'Gentle Slope'}</button>
+        </div>
+      `;
+      body.querySelector('#act-slope').onclick = () => {
+        setSurfaceMode(state.surfaceMode === 'slope' ? 'realistic' : 'slope');
+        renderLesson();
+      };
+      body.querySelector('#act-steep').onclick = () => flyToLandmark(2.52, -0.56, 22, 16);
+      body.querySelector('#act-gentle').onclick = () => flyToLandmark(0.45, 2.65, 30, 20);
+    }
+
+    else if (state.chapter === 4) {
+      body.innerHTML = `
+        <p>${isZh
+          ? '山顶与盆地在二维图上都表现为<b>一组闭合的同心等高线</b>，区别关键在于数值的递增方向：'
+          : 'Both Summits and Basins form <b>concentric closed contour rings</b>; they differ by elevation direction:'}</p>
+        <div class="svg-diagram-row">
+          <div class="svg-card">
+            <svg width="72" height="72" viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r="32" fill="none" stroke="#8a8d94" stroke-width="1.3"/>
+              <circle cx="40" cy="40" r="22" fill="none" stroke="#d8b36a" stroke-width="1.5"/>
+              <circle cx="40" cy="40" r="11" fill="none" stroke="#e8dcc8" stroke-width="1.6"/>
+              <polygon points="40,36 37,43 43,43" fill="#d8b36a"/>
+              <text x="40" y="13" text-anchor="middle" font-size="8" fill="#8a8d94">200</text>
+              <text x="40" y="25" text-anchor="middle" font-size="8" fill="#d8b36a">400</text>
+            </svg>
+            <div class="svg-card-cap">${isZh ? '内高外低 → 山顶' : 'High Center → Peak'}</div>
+          </div>
+          <div class="svg-card">
+            <svg width="72" height="72" viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r="32" fill="none" stroke="#e8dcc8" stroke-width="1.6"/>
+              <circle cx="40" cy="40" r="22" fill="none" stroke="#d8b36a" stroke-width="1.5"/>
+              <circle cx="40" cy="40" r="11" fill="rgba(58,150,209,0.4)" stroke="#3a96d1" stroke-width="1.5"/>
+              <text x="40" y="13" text-anchor="middle" font-size="8" fill="#e8dcc8">400</text>
+              <text x="40" y="25" text-anchor="middle" font-size="8" fill="#d8b36a">200</text>
+            </svg>
+            <div class="svg-card-cap">${isZh ? '内低外高 → 盆地' : 'Low Center → Basin'}</div>
+          </div>
+        </div>
+        <div class="lesson-actions">
+          <button class="action-btn" id="act-p-main">${isZh ? '看主峰' : 'Main Peak'}</button>
+          <button class="action-btn" id="act-p-east">${isZh ? '看东峰' : 'East Peak'}</button>
+          <button class="action-btn" id="act-p-hill">${isZh ? '看孤丘' : 'Isolated Hill'}</button>
+          <button class="action-btn primary" id="act-p-basin">${isZh ? '看盆地' : 'Basin'}</button>
+          <button class="action-btn" id="act-basin-prof">${isZh ? '盆地剖面' : 'Basin Profile'}</button>
+        </div>
+      `;
+      body.querySelector('#act-p-main').onclick = () => flyToLandmark(-2.25, -1.65, 26, 20);
+      body.querySelector('#act-p-east').onclick = () => flyToLandmark(2.25, -1.55, 26, 20);
+      body.querySelector('#act-p-hill').onclick = () => flyToLandmark(1.80, 2.05, 22, 16);
+      body.querySelector('#act-p-basin').onclick = () => flyToLandmark(-1.75, 2.05, 30, 22);
+      body.querySelector('#act-basin-prof').onclick = () => {
+        const p = PRESET_PROFILES.across_basin;
+        computeAndShowProfile(p.a, p.b, isZh ? p.zh : p.en);
+      };
+    }
+
+    else if (state.chapter === 5) {
+      body.innerHTML = `
+        <div class="mnemonic-box">
+          <div class="mnemonic-text">${isZh ? '凸低为脊 · 凸高为谷' : 'Bulge Low = Ridge · Bulge High = Valley'}</div>
+          <div class="mnemonic-sub">${isZh ? '山脊为分水岭（高处向低处突出）；山谷为集水线（易发育河流）' : 'Ridges divide water; valleys gather streams'}</div>
+        </div>
+        <p>${isZh
+          ? '仔细对比中峰南侧的金色<b>山脊线</b>与两侧的蓝色<b>河谷</b>：沿山脊线等高线向海拔更低的南方凸出；而河谷处等高线向海拔更高的北方（上游）弯折成“V”形。'
+          : 'Compare the gold 3D <b>Ridge Line</b> extending south from Central Peak with the flanking <b>Valleys</b> carrying twin rivers.'}</p>
+        <div class="lesson-actions">
+          <button class="action-btn primary" id="act-ridge">${isZh ? '看山脊' : 'View Ridge'}</button>
+          <button class="action-btn" id="act-valley">${isZh ? '看山谷' : 'View Valley'}</button>
+          <button class="action-btn ${state.showRidgeLine ? 'active' : ''}" id="act-ridgeline">${isZh ? '山脊线' : 'Ridge Line'}</button>
+          <button class="action-btn" id="act-prof-valleys">${isZh ? '横切脊谷剖面' : 'Ridge-Valley Profile'}</button>
+        </div>
+      `;
+      body.querySelector('#act-ridge').onclick = () => flyToLandmark(0.12, -0.45, 26, 20);
+      body.querySelector('#act-valley').onclick = () => flyToLandmark(-0.92, 0.15, 26, 20);
+      body.querySelector('#act-ridgeline').onclick = () => {
+        state.showRidgeLine = !state.showRidgeLine;
+        updateRidgeLineGeometry();
+        renderLesson();
+      };
+      body.querySelector('#act-prof-valleys').onclick = () => {
+        const p = PRESET_PROFILES.two_valleys;
+        computeAndShowProfile(p.a, p.b, isZh ? p.zh : p.en);
+      };
+    }
+
+    else if (state.chapter === 6) {
+      body.innerHTML = `
+        <p>${isZh
+          ? '<b>鞍部</b>是指相邻两座山峰之间地势相对较低平、形似马鞍的部位。从山脊方向看它是极低点，而从垂直于山脊的两侧山谷方向看它又是相对高点。'
+          : 'A <b>Saddle</b> sits between two peaks: a low pass along the ridge line, yet a high divide above two opposing valleys.'}</p>
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-label">${isZh ? '西鞍部海拔' : 'West Saddle'}</div><div class="kpi-val">747 m</div><div class="kpi-sub">${isZh ? '主峰与中峰之间' : 'Main — Central'}</div></div>
+          <div class="kpi-card"><div class="kpi-label">${isZh ? '东鞍部海拔' : 'East Saddle'}</div><div class="kpi-val">798 m</div><div class="kpi-sub">${isZh ? '中峰与东峰之间' : 'Central — East'}</div></div>
+        </div>
+        <p>${isZh
+          ? '注意本区两条河流的源头正位于两个鞍部南侧的集水洼地——工程上鞍部常作为盘山公路或登山步道翻越山岭的垭口。'
+          : 'Notice how both rivers originate just south of the two saddles—making saddles natural mountain passes.'}</p>
+        <div class="lesson-actions">
+          <button class="action-btn primary" id="act-sad-w">${isZh ? '主峰—中峰鞍部' : 'West Saddle'}</button>
+          <button class="action-btn" id="act-sad-e">${isZh ? '中峰—东峰鞍部' : 'East Saddle'}</button>
+          <button class="action-btn" id="act-sad-prof">${isZh ? '鞍部剖面' : 'Saddle Profile'}</button>
+        </div>
+      `;
+      body.querySelector('#act-sad-w').onclick = () => flyToLandmark(-1.05, -1.72, 24, 18);
+      body.querySelector('#act-sad-e').onclick = () => flyToLandmark(1.20, -1.68, 24, 18);
+      body.querySelector('#act-sad-prof').onclick = () => {
+        const p = PRESET_PROFILES.saddle_west;
+        computeAndShowProfile(p.a, p.b, isZh ? p.zh : p.en);
+      };
+    }
+
+    else if (state.chapter === 7) {
+      const d = state.interval;
+      // Exact converged contours across cliff (~915m crest down to ~491m floor)
+      const nCount = d === 50 ? 8 : d === 100 ? 4 : 2;
+      const minBound = (nCount - 1) * d;
+      const maxBound = (nCount + 1) * d;
+      body.innerHTML = `
+        <p>${isZh
+          ? '<b>陡崖</b>是坡度近乎垂直的断崖地貌。在等高线地图上表现为<b>多条等高线高度密集甚至重合并列</b>。东峰东南侧发育有一处落差约 <b>424 m</b> 的构造断层崖。'
+          : 'A <b>Cliff</b> occurs where multiple contours crowd or merge together. Southeast of East Peak lies a fault scarp with ~<b>424 m</b> vertical drop.'}</p>
+        <div class="formula-card">
+          <div class="formula-expr">(n − 1)·d ≤ ΔH &lt; (n + 1)·d</div>
+          <div class="formula-note">
+            ${isZh
+              ? `当前等高距 <b>d = ${d} m</b>，崖面重合/穿过 <b>n = ${nCount}</b> 条等高线：<br/>(${nCount}-1)×${d} = <b>${minBound} m</b> ≤ ΔH &lt; (${nCount}+1)×${d} = <b>${maxBound} m</b><br/>（实测悬崖落差约 <b>424 m</b>，严格落入估算区间！）`
+              : `At <b>d = ${d} m</b>, <b>n = ${nCount}</b> contours converge:<br/><b>${minBound} m</b> ≤ ΔH &lt; <b>${maxBound} m</b> (Actual drop ≈ <b>424 m</b>)`}
+          </div>
+        </div>
+        <div class="lesson-actions">
+          <button class="action-btn primary" id="act-cliff">${isZh ? '看陡崖' : 'Inspect Cliff'}</button>
+          <button class="action-btn" id="act-cliff-prof">${isZh ? '穿过断层崖' : 'Cliff Cross-Section'}</button>
+        </div>
+      `;
+      body.querySelector('#act-cliff').onclick = () => flyToLandmark(2.52, -0.56, 22, 16);
+      body.querySelector('#act-cliff-prof').onclick = () => {
+        const p = PRESET_PROFILES.across_cliff;
+        computeAndShowProfile(p.a, p.b, isZh ? p.zh : p.en);
+      };
+    }
+
+    else if (state.chapter === 8) {
+      body.innerHTML = `
+        <p>${isZh
+          ? '<b>地形剖面图</b>沿某条直线剖切地形，直观展示沿线地势起伏，并可用于判断两点间是否<b>通视</b>（视线是否被中间山脊或山峰遮挡）。'
+          : 'A <b>Topographic Profile</b> slices elevation along A–B and tests <b>Intervisibility</b> (whether terrain blocks line-of-sight).'}</p>
+        <p>${isZh
+          ? '请直接在左下角<b>二维地图上拖拽</b>绘制任意 A—B 剖面，或点击下方 5 条经典教学预设剖面：'
+          : 'Drag directly across the <b>2D Minimap</b> to draw any custom transect, or select one of the 5 presets:'}</p>
+        <div class="lesson-actions">
+          <button class="action-btn" data-preset="across_range">${isZh ? '穿越山脉' : 'Across Range'}</button>
+          <button class="action-btn primary" data-preset="two_valleys">${isZh ? '横切两条河谷' : 'Two Valleys'}</button>
+          <button class="action-btn" data-preset="along_ridge">${isZh ? '纵贯山脊' : 'Along Ridge'}</button>
+          <button class="action-btn" data-preset="across_basin">${isZh ? '穿过盆地' : 'Across Basin'}</button>
+          <button class="action-btn" data-preset="across_cliff">${isZh ? '穿过断层崖' : 'Across Cliff'}</button>
+        </div>
+        <div class="formula-card">
+          <div class="formula-expr">${isZh ? '通视判别提示' : 'Intervisibility Tip'}</div>
+          <div class="formula-note">${isZh ? '若连接 A、B 的直线完全位于地形剖面线之上（绿色虚线），则两点通视；若凸坡或山脊穿过视线（红色遮挡点），则不通视。' : 'Unobstructed green dashed line = visible; red marker = ridge/hill blocks sight.'}</div>
+        </div>
+      `;
+      body.querySelectorAll('[data-preset]').forEach(btn => {
+        btn.onclick = () => {
+          const p = PRESET_PROFILES[btn.dataset.preset];
+          computeAndShowProfile(p.a, p.b, isZh ? p.zh : p.en);
+        };
+      });
+    }
+
+    else if (state.chapter === 9) {
+      if (state.quizFinished) {
+        const score = state.quizAnswers.reduce((acc, ans, idx) => acc + (ans === QUIZ_DATA[idx].correct ? 1 : 0), 0);
+        const pct = Math.round((score / QUIZ_DATA.length) * 100);
+        body.innerHTML = `
+          <div class="quiz-summary">
+            <div style="font-size:12px; color:var(--text-secondary);">${isZh ? '随堂检测完成' : 'Quiz Complete'}</div>
+            <div class="quiz-score-big">${score} / ${QUIZ_DATA.length}</div>
+            <div style="color:var(--text-primary); margin-bottom:12px;">${isZh ? `正确率 ${pct}% · ${score >= 7 ? '等高线判读大师！' : score >= 5 ? '表现良好，继续巩固！' : '建议回看前几节重点复习'}` : `Accuracy ${pct}%`}</div>
+            <button class="action-btn primary" id="act-quiz-restart">${isZh ? '重新作答' : 'Restart Quiz'}</button>
+          </div>
+        `;
+        body.querySelector('#act-quiz-restart').onclick = () => {
+          state.quizIndex = 0;
+          state.quizAnswers = Array(QUIZ_DATA.length).fill(null);
+          state.quizFinished = false;
+          updateQuizBeacon();
+          const c = QUIZ_DATA[0].cam;
+          flyTo(c.pos, c.target, 750);
+          renderLesson();
+        };
+        return;
+      }
+
+      const q = QUIZ_DATA[state.quizIndex];
+      const chosen = state.quizAnswers[state.quizIndex];
+      const answered = chosen !== null;
+      const opts = isZh ? q.optsZh : q.optsEn;
+      const keys = ['A', 'B', 'C', 'D'];
+
+      body.innerHTML = `
+        <div class="quiz-progress">
+          <span>${isZh ? `第 ${state.quizIndex + 1} / ${QUIZ_DATA.length} 题` : `Question ${state.quizIndex + 1} / ${QUIZ_DATA.length}`}</span>
+          <span>${isZh ? '已得分' : 'Score'}: ${state.quizAnswers.filter((a, i) => a === QUIZ_DATA[i].correct).length}</span>
+        </div>
+        <div class="quiz-question">${isZh ? q.qZh : q.qEn}</div>
+        <div class="quiz-options">
+          ${opts.map((opt, idx) => {
+            let cls = 'quiz-opt';
+            if (answered) {
+              if (idx === q.correct) cls += ' correct';
+              else if (idx === chosen) cls += ' wrong';
+            }
+            return `<button class="${cls}" data-idx="${idx}" ${answered ? 'disabled' : ''}>
+              <span class="quiz-opt-key">${keys[idx]}</span>
+              <span>${opt}</span>
+            </button>`;
+          }).join('')}
+        </div>
+        ${answered ? `
+          <div class="quiz-feedback ${chosen === q.correct ? 'ok' : 'no'}">
+            <b>${chosen === q.correct ? (isZh ? '✓ 回答正确！' : '✓ Correct!') : (isZh ? '✕ 回答有误' : '✕ Incorrect')}</b><br/>
+            ${isZh ? q.expZh : q.expEn}
+          </div>
+          <div class="lesson-actions">
+            <button class="action-btn primary" id="act-quiz-next">
+              ${state.quizIndex < QUIZ_DATA.length - 1 ? (isZh ? '下一题 →' : 'Next Question →') : (isZh ? '查看总成绩' : 'View Final Score')}
+            </button>
+          </div>
+        ` : `<div class="lesson-actions"><button class="action-btn" id="act-quiz-focus">${isZh ? '定位金色信标' : 'Focus Beacon'}</button></div>`}
+      `;
+
+      body.querySelectorAll('.quiz-opt').forEach(btn => {
+        btn.onclick = () => {
+          state.quizAnswers[state.quizIndex] = Number(btn.dataset.idx);
+          renderLesson();
+        };
+      });
+      const nextBtn = body.querySelector('#act-quiz-next');
+      if (nextBtn) {
+        nextBtn.onclick = () => {
+          if (state.quizIndex < QUIZ_DATA.length - 1) {
+            state.quizIndex++;
+            updateQuizBeacon();
+            flyTo(QUIZ_DATA[state.quizIndex].cam.pos, QUIZ_DATA[state.quizIndex].cam.target, 750);
+          } else {
+            state.quizFinished = true;
+            updateQuizBeacon();
+          }
+          renderLesson();
+          renderMinimap();
+        };
+      }
+      const focusBtn = body.querySelector('#act-quiz-focus');
+      if (focusBtn) {
+        focusBtn.onclick = () => flyTo(q.cam.pos, q.cam.target, 700);
+      }
+    }
+  }
+
+  /* ============================================================================
+   * 10. UI CONTROLLERS & EVENT BINDINGS
+   * ========================================================================== */
+  function buildNavigationUI() {
+    const list = document.getElementById('chapter-list');
+    const prog = document.getElementById('progress-bar');
+    list.innerHTML = '';
+    prog.innerHTML = '';
+
+    CHAPTERS.forEach((ch, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'chapter-item' + (idx === state.chapter ? ' active' : '');
+      btn.dataset.idx = idx;
+      btn.innerHTML = `
+        <span class="ch-num">${ch.num}</span>
+        <span class="ch-meta">
+          <span class="ch-title">${state.lang === 'zh' ? ch.zh : ch.en}</span>
+          <span class="ch-sub">${state.lang === 'zh' ? ch.en : ch.zh}</span>
+        </span>
+      `;
+      btn.onclick = () => goToChapter(idx);
+      list.appendChild(btn);
+
+      const seg = document.createElement('div');
+      seg.className = 'prog-seg' + (idx === state.chapter ? ' active' : state.visited.has(idx) ? ' visited' : '');
+      seg.title = `${ch.num} ${ch.zh}`;
+      seg.onclick = () => goToChapter(idx);
+      prog.appendChild(seg);
+    });
+  }
+
+  function updateNavHighlights() {
+    document.querySelectorAll('.chapter-item').forEach((el, idx) => {
+      el.classList.toggle('active', idx === state.chapter);
+    });
+    document.querySelectorAll('.prog-seg').forEach((el, idx) => {
+      el.classList.toggle('active', idx === state.chapter);
+      el.classList.toggle('visited', state.visited.has(idx) && idx !== state.chapter);
+    });
+    document.getElementById('ch-counter').textContent = `${String(state.chapter).padStart(2, '0')}/09`;
+    document.getElementById('btn-prev').disabled = state.chapter === 0;
+    document.getElementById('btn-next').disabled = state.chapter === CHAPTERS.length - 1;
+  }
+
+  function goToChapter(idx) {
+    if (idx < 0 || idx >= CHAPTERS.length) return;
+    const wasCutAbove = state.cutAbove;
+    state.chapter = idx;
+    state.visited.add(idx);
+    state.sweeping = false;
+    const ch = CHAPTERS[idx];
+    // Close profile drawer when leaving chapter 08
+    if (state.profile) closeProfileDrawer();
+    // Restore landform labels when leaving quiz (chapter 09)
+    if (idx !== 9 && !state.toggles.labels) {
+      state.toggles.labels = true;
+      document.querySelectorAll('#view-toggles .tog-btn').forEach(b => {
+        b.classList.toggle('active', state.toggles[b.dataset.key]);
+      });
+    }
+    ch.onEnter();
+    if (wasCutAbove && !state.cutAbove) {
+      updateSideWallsVertices();
+      updateContourLines3D();
+      updateWaterElevations();
+      updateTreeTransforms();
+    }
+    flyTo(ch.cam.pos, ch.cam.target, 850);
+    updateNavHighlights();
+    renderLesson();
+    updateQuizBeacon();
+    renderMinimap();
+  }
+
+  function setIntervalValue(val) {
+    state.interval = val;
+    document.getElementById('lbl-interval').textContent = `${val} m`;
+    document.querySelectorAll('#seg-interval .seg-btn').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.val) === val);
+    });
+    updateContourLines3D();
+    if (state.toggles.terrace) updateTerrainVertices();
+    redrawProjectionBaseTexture();
+    renderMinimap();
+    if (state.profile) computeAndShowProfile(state.profile.a, state.profile.b, state.profile.title);
+    if (state.chapter === 7) renderLesson();
+  }
+
+  function setSurfaceMode(mode) {
+    state.surfaceMode = mode;
+    terrainMat.uniforms.uSurfaceMode.value = mode === 'realistic' ? 0 : mode === 'hypsometric' ? 1 : 2;
+    document.querySelectorAll('#seg-surface .seg-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.val === mode);
+    });
+  }
+
+  function toggleSetting(key) {
+    state.toggles[key] = !state.toggles[key];
+    document.querySelectorAll('#view-toggles .tog-btn').forEach(b => {
+      b.classList.toggle('active', state.toggles[b.dataset.key]);
+    });
+
+    if (key === 'contours') {
+      contourMinorLines.visible = state.toggles.contours;
+      contourMajorLines.visible = state.toggles.contours;
+    } else if (key === 'terrace') {
+      updateTerrainVertices();
+    } else if (key === 'projBase') {
+      projBaseMesh.visible = state.toggles.projBase;
+      cornerDropLines.visible = state.toggles.projBase;
+      updateSliceVisuals();
+    } else if (key === 'water') {
+      updateWaterElevations();
+      redrawProjectionBaseTexture();
+      renderMinimap();
+      if (state.profile) renderProfileChart();
+    } else if (key === 'trees') {
+      updateTreeTransforms();
+    } else if (key === 'clouds') {
+      terrainMat.uniforms.uClouds.value = state.toggles.clouds ? 1.0 : 0.0;
+    } else if (key === 'autoRotate') {
+      controls.autoRotate = state.toggles.autoRotate;
+    }
+    if (state.chapter === 0 || state.chapter === 1) renderLesson();
+  }
+
+  function applyI18n() {
+    const dict = I18N[state.lang];
+    document.getElementById('brand-title-cn').textContent = dict.brandCn;
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const k = el.dataset.i18n;
+      if (dict[k]) el.textContent = dict[k];
+    });
+    const enlBtn = document.getElementById('btn-minimap-enlarge');
+    enlBtn.textContent = state.minimapEnlarged ? dict.shrink : dict.enlarge;
+    buildNavigationUI();
+    updateNavHighlights();
+    updateLabelTexts();
+    renderLesson();
+    if (state.profile) renderProfileChart();
+  }
+
+  function bindAllEvents() {
+    // Top bar
+    document.getElementById('lang-select').onchange = (e) => {
+      state.lang = e.target.value;
+      applyI18n();
+    };
+    document.getElementById('btn-prev').onclick = () => goToChapter(state.chapter - 1);
+    document.getElementById('btn-next').onclick = () => goToChapter(state.chapter + 1);
+    document.getElementById('btn-reset-view').onclick = resetCameraView;
+    document.getElementById('compass-btn').onclick = resetToNorth;
+
+    document.getElementById('btn-classroom').onclick = (e) => {
+      document.body.classList.toggle('classroom-mode');
+      e.currentTarget.classList.toggle('active');
+      onResize();
+    };
+    document.getElementById('btn-fullscreen').onclick = () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    };
+
+    // View settings panel
+    document.getElementById('view-toggle-bar').onclick = () => {
+      const v = document.getElementById('view');
+      v.classList.toggle('collapsed');
+      document.getElementById('view-chevron').textContent = v.classList.contains('collapsed') ? '▸' : '▾';
+    };
+
+    document.querySelectorAll('#seg-interval .seg-btn').forEach(btn => {
+      btn.onclick = () => setIntervalValue(Number(btn.dataset.val));
+    });
+    document.querySelectorAll('#seg-surface .seg-btn').forEach(btn => {
+      btn.onclick = () => setSurfaceMode(btn.dataset.val);
+    });
+
+    const exagSlider = document.getElementById('slider-exag');
+    exagSlider.oninput = (e) => {
+      state.exag = Number(e.target.value);
+      document.getElementById('lbl-exag').textContent = `${state.exag.toFixed(2).replace(/\.00$/, '.0')}x`;
+      terrainMat.uniforms.uExag.value = state.exag;
+      updateTerrainVertices();
+      updateQuizBeacon();
+    };
+
+    document.querySelectorAll('#view-toggles .tog-btn').forEach(btn => {
+      btn.onclick = () => toggleSetting(btn.dataset.key);
+    });
+
+    // Profile drawer controls & hover sync
+    document.getElementById('btn-profile-clear').onclick = closeProfileDrawer;
+    document.getElementById('btn-los-toggle').onclick = (e) => {
+      state.showLOS = !state.showLOS;
+      e.currentTarget.classList.toggle('active', state.showLOS);
+      updateTransectVisual();
+      renderProfileChart();
+    };
+    const profCanvas = document.getElementById('profile-canvas');
+    profCanvas.addEventListener('pointermove', (e) => {
+      if (!state.profile) return;
+      const rect = profCanvas.getBoundingClientRect();
+      const padL = 44, padR = 18;
+      const cw = rect.width - padL - padR;
+      if (cw <= 10) return;
+      const t = Math.max(0, Math.min(1, (e.clientX - rect.left - padL) / cw));
+      state.profileHoverT = t;
+      const { a, b } = state.profile;
+      updateHoverReadout(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t);
+      renderProfileChart();
+    });
+    profCanvas.addEventListener('pointerleave', () => {
+      state.profileHoverT = null;
+      updateHoverReadout(null);
+      renderProfileChart();
+    });
+
+    // Minimap enlarge
+    document.getElementById('btn-minimap-enlarge').onclick = () => {
+      state.minimapEnlarged = !state.minimapEnlarged;
+      const box = document.getElementById('minimap-box');
+      const drawer = document.getElementById('profile-drawer');
+      box.classList.toggle('enlarged', state.minimapEnlarged);
+      drawer.classList.toggle('minimap-wide', state.minimapEnlarged);
+      document.getElementById('btn-minimap-enlarge').textContent =
+        state.minimapEnlarged ? I18N[state.lang].shrink : I18N[state.lang].enlarge;
+      setTimeout(() => { renderMinimap(); renderProfileChart(); }, 250);
+    };
+
+    // Minimap interactions (hover sync, click fly, drag profile)
+    const miniCanvas = document.getElementById('minimap-canvas');
+    const eventToKm = (evt) => {
+      const rect = miniCanvas.getBoundingClientRect();
+      const u = Math.max(0, Math.min(1, (evt.clientX - rect.left) / rect.width));
+      const v = Math.max(0, Math.min(1, (evt.clientY - rect.top) / rect.height));
+      return [u * SIZE_KM - HALF_KM, v * SIZE_KM - HALF_KM];
+    };
+
+    miniCanvas.addEventListener('pointerdown', (e) => {
+      miniCanvas.setPointerCapture(e.pointerId);
+      const km = eventToKm(e);
+      minimapDrag = { startPx: [e.clientX, e.clientY], a: km, b: km, dragging: false };
+    });
+    miniCanvas.addEventListener('pointermove', (e) => {
+      const km = eventToKm(e);
+      updateHoverReadout(km[0], km[1]);
+      if (!minimapDrag) return;
+      const distPx = Math.hypot(e.clientX - minimapDrag.startPx[0], e.clientY - minimapDrag.startPx[1]);
+      if (distPx > 6) {
+        minimapDrag.dragging = true;
+        minimapDrag.b = km;
+        renderMinimap();
+      }
+    });
+    miniCanvas.addEventListener('pointerup', (e) => {
+      if (!minimapDrag) return;
+      const km = eventToKm(e);
+      if (minimapDrag.dragging) {
+        computeAndShowProfile(minimapDrag.a, km);
+      } else {
+        flyToLandmark(km[0], km[1], 28, 22);
+      }
+      minimapDrag = null;
+      renderMinimap();
+    });
+    miniCanvas.addEventListener('pointerleave', () => {
+      if (!minimapDrag) updateHoverReadout(null);
+    });
+
+    // 3D Viewport Raycast Hover Sync
+    const glCanvas = document.getElementById('gl-canvas');
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    glCanvas.addEventListener('pointermove', (e) => {
+      if (e.buttons !== 0) return;
+      const rect = glCanvas.getBoundingClientRect();
+      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObject(terrainMesh, false);
+      if (hits.length > 0) {
+        const pt = hits[0].point;
+        const xKm = worldToKm(pt.x);
+        const zKm = worldToKm(pt.z);
+        if (Math.abs(xKm) <= HALF_KM && Math.abs(zKm) <= HALF_KM) {
+          updateHoverReadout(xKm, zKm);
+          return;
+        }
+      }
+      updateHoverReadout(null);
+    });
+    glCanvas.addEventListener('pointerleave', () => updateHoverReadout(null));
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      const k = e.key.toLowerCase();
+      if (e.key === 'ArrowRight') goToChapter(state.chapter + 1);
+      else if (e.key === 'ArrowLeft') goToChapter(state.chapter - 1);
+      else if (k === 'r') resetCameraView();
+      else if (k === '1') setSurfaceMode('realistic');
+      else if (k === '2') setSurfaceMode('hypsometric');
+      else if (k === '3') setSurfaceMode('slope');
+      else if (k === 'c') toggleSetting('contours');
+      else if (k === 'l') toggleSetting('labels');
+      else if (k === 't') toggleSetting('terrace');
+      else if (k === 'b') document.getElementById('btn-classroom').click();
+      else if (k === 'f') document.getElementById('btn-fullscreen').click();
+      else if (e.code === 'Space') { e.preventDefault(); toggleSetting('autoRotate'); }
+    });
+  }
+
+  function onResize() {
+    const vp = document.getElementById('viewport');
+    const w = vp.clientWidth;
+    const h = vp.clientHeight;
+    if (w > 0 && h > 0 && renderer) {
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    }
+    renderMinimap();
+    if (state.profile) renderProfileChart();
+  }
+
+  /* ============================================================================
+   * 11. ANIMATION LOOP & BOOTSTRAP
+   * ========================================================================== */
+  function animate() {
+    requestAnimationFrame(animate);
+    const elapsed = clock.getElapsedTime();
+
+    // Update shaders
+    terrainMat.uniforms.uTime.value = elapsed;
+    if (lakeMesh) lakeMesh.material.uniforms.uTime.value = elapsed;
+
+    // Chapter 01 cutting plane sweep animation
+    if (state.chapter === 1 && state.sweeping) {
+      state.cutElev += state.sweepDir * 3.2;
+      if (state.cutElev >= 950) { state.cutElev = 950; state.sweepDir = -1; }
+      if (state.cutElev <= 80)  { state.cutElev = 80;  state.sweepDir = 1; }
+      const slider = document.getElementById('slider-cut');
+      const lbl = document.getElementById('cut-elev-lbl');
+      if (slider) slider.value = Math.round(state.cutElev);
+      if (lbl) lbl.textContent = `${Math.round(state.cutElev)} m`;
+      updateSliceVisuals();
+      if (state.cutAbove) { updateSideWallsVertices(); updateContourLines3D(); updateWaterElevations(); updateTreeTransforms(); }
+      renderMinimap();
+    }
+
+    // Quiz Beacon pulse
+    if (quizBeaconGroup && quizBeaconGroup.visible) {
+      const p1 = (elapsed * 0.9) % 1;
+      const p2 = (elapsed * 0.9 + 0.5) % 1;
+      quizRing1.scale.setScalar(1 + p1 * 3.2);
+      quizRing1.material.opacity = (1 - p1) * 0.9;
+      quizRing2.scale.setScalar(1 + p2 * 3.2);
+      quizRing2.material.opacity = (1 - p2) * 0.7;
+      quizBeamMesh.material.opacity = 0.42 + 0.18 * Math.sin(elapsed * 4.0);
+    }
+
+    // Smooth camera flight
+    if (cameraAnim) {
+      const rawT = (performance.now() - cameraAnim.startTime) / cameraAnim.duration;
+      const t = Math.min(1, rawT);
+      const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      camera.position.lerpVectors(cameraAnim.startPos, cameraAnim.endPos, ease);
+      controls.target.lerpVectors(cameraAnim.startTarget, cameraAnim.endTarget, ease);
+      if (t >= 1) cameraAnim = null;
+    }
+
+    controls.update();
+    updateCompass();
+    projectLabels();
+    renderer.render(scene, camera);
+  }
+
+  function bootstrap() {
+    buildHeightmap();
+    buildNavigationUI();
+    initThree();
+    initLandformLabels();
+    bindAllEvents();
+    goToChapter(0);
+    renderMinimap();
+    animate();
+  }
+
+  window.addEventListener('DOMContentLoaded', bootstrap);
+})();
+</script>
+</body>
+</html>
